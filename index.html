@@ -21,6 +21,8 @@
   --radius: 16px;
   --nav-h: 50px;
   --ease: cubic-bezier(.2,.8,.2,1);
+  --snack-bg: var(--tg-theme-secondary-bg-color, #f1f1f4);
+  --snack-act: var(--link);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--sec); color: var(--text);
@@ -96,13 +98,20 @@ nav button.on .cnt { background: var(--btn); color: var(--btn-text); }
 .sec { color: var(--hint); font-size: 14px; display: flex; flex-direction: column; gap: 1px; }
 .open-link { flex: none; width: 100%; min-height: 46px; border-top: 1px solid var(--line); color: var(--link); font-weight: 500; text-align: center; }
 
-.actions { flex: none; display: flex; justify-content: center; align-items: center; gap: 24px; padding: 8px 0 12px; }
-.round { width: 60px; height: 60px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 3px 10px rgba(0,0,0,.1); font-size: 26px; display: grid; place-items: center; transition: transform .12s, opacity .2s; }
+.actions { --rs: 60px; flex: none; display: flex; justify-content: center; align-items: flex-start; gap: 22px; padding: 6px 0 8px; }
+.act { width: 84px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.act .bw { height: var(--rs); display: grid; place-items: center; }
+.act > span { font-size: 12px; line-height: 1.2; color: var(--hint); }
+.act.back.off { visibility: hidden; pointer-events: none; }
+.backbar { flex: none; z-index: 1; padding: 7px 14px; font-size: 13.5px; font-weight: 600; text-align: center; }
+.backbar.skip { background: color-mix(in srgb, var(--hint) 22%, var(--card)); color: var(--text); }
+.backbar.like { background: color-mix(in srgb, var(--good) 22%, var(--card)); color: var(--good); }
+.round { width: var(--rs); height: var(--rs); border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 3px 10px rgba(0,0,0,.1); font-size: 26px; display: grid; place-items: center; transition: transform .12s, opacity .2s; }
 .round:active { transform: scale(.92); }
 .round.skip { color: var(--hint); }
 .round.like { color: var(--good); }
-.round.undo { width: 44px; height: 44px; font-size: 22px; color: var(--text); box-shadow: none; border: 1.5px solid var(--line); background: transparent; }
-.round.undo:disabled { opacity: .4; border-style: dashed; color: var(--hint); pointer-events: none; }
+.round.back { width: 44px; height: 44px; color: var(--text); box-shadow: none; border: 1.5px solid var(--hint); background: transparent; }
+.round.back svg { width: 22px; height: 22px; }
 
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; gap: 8px; color: var(--hint); }
 .empty h2 { margin: 0; color: var(--text); font-size: 20px; }
@@ -177,10 +186,10 @@ textarea:focus { border-color: var(--btn); }
 .match .row { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .match .btn { margin: 0; }
 
-.toast, .snack { position: absolute; left: 16px; right: 16px; background: #2b2b2e; color: #fff; border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
-.toast { bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); padding: 11px 14px; text-align: center; }
-.snack { top: 49px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 16px; min-height: 44px; }
-.snack button { min-height: 44px; padding: 0 14px; color: #6ab3f3; font-weight: 600; }
+.toast, .snack { position: absolute; left: 16px; right: 16px; background: #2b2b2e; color: var(--text); border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.08); font-size: 14px; z-index: 50; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.toast { background: #2b2b2e; color: #fff; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); padding: 11px 14px; text-align: center; }
+.snack { top: 49px; background: var(--snack-bg); display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 16px; min-height: 44px; }
+.snack button { min-height: 44px; padding: 0 14px; color: var(--snack-act); font-weight: 600; }
 .toast.on { opacity: 1; transform: none; }
 .snack.on { opacity: 1; transform: none; pointer-events: auto; }
 
@@ -194,8 +203,7 @@ textarea:focus { border-color: var(--btn); }
   .price b { font-size: 23px; }
   .disc.big { font-size: 32px; }
   .stack { padding-top: 8px; }
-  .actions { padding: 6px 0 8px; gap: 22px; }
-  .round { width: 56px; height: 56px; }
+  .actions { --rs: 56px; padding: 4px 0 6px; gap: 18px; }
   .open-link { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -403,7 +411,7 @@ async function mockApi(action, p = {}) {
 /* ---------- Состояние ---------- */
 const S = {
   me: null, partner: { name: 'Партнёр' }, statuses: STATUSES, feed: [], crm: [],
-  tab: 'feed', filter: 'all', history: [], pinned: null, mode: 'new', seen: new Set(), dead: false, busy: false, loadSeq: 0, loaded: false, total: 0
+  tab: 'feed', filter: 'all', trail: [], view: null, backN: 0, last: null, pinned: null, mode: 'new', seen: new Set(), dead: false, busy: false, loadSeq: 0, loaded: false, total: 0
 };
 const findLot = id => S.feed.find(l => l.id === id);
 // Очередь: неразобранные; в режиме «пропущенные» — после них ещё skip-лоты, не просмотренные в этом проходе
@@ -443,11 +451,16 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3500);
 }
 function showSnack(text) {
-  $('#snackT').textContent = text; $('#snack').classList.add('on');
+  $('#snackT').textContent = text;
+  // над рядом кнопок, поверх нижней части карточки (непрозрачно): «Осталось N», плашка и кнопки не перекрыты
+  const sn = $('#snack'), ac = $('#feed .actions'), app = $('#app');
+  if (S.tab === 'feed' && ac && ac.offsetParent) { sn.style.top = 'auto'; sn.style.bottom = Math.round(app.getBoundingClientRect().bottom - ac.getBoundingClientRect().top + 6) + 'px'; }
+  else { sn.style.bottom = 'auto'; sn.style.top = '49px'; }
+  sn.classList.add('on');
   clearTimeout(snackTimer); snackTimer = setTimeout(hideSnack, 4000);
 }
-function hideSnack() { clearTimeout(snackTimer); $('#snack').classList.remove('on'); }
-$('#snackU').onclick = () => { hideSnack(); undo(); };
+function hideSnack() { clearTimeout(snackTimer); $('#snack').classList.remove('on'); S.last = null; }
+$('#snackU').onclick = () => { undo(); hideSnack(); };
 
 /* ---------- Очередь голосов ---------- */
 // Голоса уходят строго по одному; при сетевой ошибке или busy — до 3 повторов (1, 2, 4 с).
@@ -495,7 +508,9 @@ async function load(silent) {
     overlay(mark).forEach((v, id) => { const l = d.feed.find(x => x.id === id); if (l) l.myVote = v === 'none' ? '' : v; });
     S.me = d.me; S.partner = d.partner; S.statuses = d.statuses || STATUSES;
     S.feed = d.feed; S.crm = d.crm; S.loaded = true; S.total = 0;
-    S.history = S.history.filter(h => findLot(h.id));
+    S.trail = S.trail.filter(id => findLot(id));
+    if (S.view && !findLot(S.view)) { S.view = null; S.backN = 0; }
+    if (S.last && !findLot(S.last.id)) S.last = null;
     if (S.pinned && !findLot(S.pinned)) S.pinned = null;
     if (S.busy) renderCrm(); else renderAll(); // во время анимации карточки её перерисует commitVote
     if (sheetId && !S.crm.find(c => c.id === sheetId)) closeSheet();
@@ -524,11 +539,13 @@ function renderAll() {
 
 function cardHTML(l, kind) {
   const tags = [], dc = discCls(l.diff), ph = hasPhoto(l);
+  const back = kind.includes('back');
   if (l.partnerVote === 'like') tags.push(`<span class="tag partner">${esc(S.partner.name)} ♥</span>`);
-  if (l.myVote === 'skip') tags.push('<span class="tag">пропускали</span>');
+  if (l.myVote === 'skip' && !back) tags.push('<span class="tag">пропускали</span>');
   return `<div class="card ${kind}${ph ? ' hasph' : ''}" data-id="${esc(l.id)}">
     <div class="tint like"></div><div class="tint skip"></div>
     <div class="stamp like">В избранное</div><div class="stamp skip">Пропустить</div>
+    ${back ? (l.myVote === 'like' ? '<div class="backbar like">В избранном ♥</div>' : '<div class="backbar skip">Вы пропустили</div>') : ''}
     <div class="scroll">
       ${photoHTML(l, `<span class="disc ${dc}">${pct(l.diff)}</span>`)}
       <div class="info">
@@ -548,37 +565,38 @@ function skeletonFeed() {
     <div class="stack"><div class="deck"><div class="card sk-card"><div class="ph sk"></div><div class="info">
       <div class="sk" style="width:110px;height:30px"></div><div class="sk" style="width:150px;height:26px"></div>
       <div><div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div></div></div></div></div></div>
-    <div class="actions"><div class="sk" style="width:44px;height:44px;border-radius:50%"></div><div class="sk" style="width:60px;height:60px;border-radius:50%"></div><div class="sk" style="width:60px;height:60px;border-radius:50%"></div></div>`;
+    <div class="actions"><div class="sk" style="width:44px;height:44px;border-radius:50%;margin-top:8px"></div><div class="sk" style="width:60px;height:60px;border-radius:50%"></div><div class="sk" style="width:60px;height:60px;border-radius:50%"></div></div>`;
 }
 
 function renderFeed(q = queue()) {
   const v = $('#feed');
   if (!S.loaded) { v.innerHTML = skeletonFeed(); return; }
-  if (!q.length) {
+  const vl = S.view ? findLot(S.view) : null, top = vl || q[0];
+  if (!top) {
     S.mode = 'new'; // проход по пропущенным закончен
     const skipped = S.feed.filter(l => l.myVote === 'skip').length;
     v.innerHTML = `<div class="empty"><h2>${skipped ? 'Новые лоты разобраны' : 'Всё разобрано'}</h2>
       ${skipped ? `<p>Пропущено: ${skipped}</p>` : '<p>Новые лоты появятся после обновления таблицы.</p>'}
       ${skipped ? '<button class="btn" id="review">Пройтись по пропущенным</button>' : ''}
       <button class="btn ghost" id="again">Обновить</button>
-      ${S.history.length ? '<button class="btn ghost" id="undoEmpty">Отменить последнее</button>' : ''}</div>`;
+      ${backIds().length ? '<button class="btn ghost" id="backEmpty">Назад</button>' : ''}</div>`;
     const rv = $('#review'); if (rv) rv.onclick = () => { S.mode = 'review'; S.seen = new Set(); S.total = 0; renderFeed.enter = true; renderAll(); };
     $('#again').onclick = () => load();
-    const u = $('#undoEmpty'); if (u) u.onclick = undo;
+    const u = $('#backEmpty'); if (u) u.onclick = goBack;
     return;
   }
-  S.total = Math.max(S.total, q.length);
+  S.total = Math.max(S.total, q.length, 1);
   v.innerHTML = `<div class="prog"><span>Осталось <b>${q.length}</b></span><div class="bar"><i style="width:${Math.round((S.total - q.length) / S.total * 100)}%"></i></div></div>
-    <div class="stack"><div class="deck">${q[1] ? '<div class="peek"></div>' : ''}${cardHTML(q[0], 'top' + (renderFeed.enter ? ' enter' : ''))}</div></div>
+    <div class="stack"><div class="deck">${(vl ? q[0] : q[1]) ? '<div class="peek"></div>' : ''}${cardHTML(top, 'top' + (vl ? ' back' : '') + (renderFeed.enter ? ' enter' : ''))}</div></div>
     <div class="actions">
-      <button class="round undo" id="bUndo" aria-label="Отменить" ${S.history.length ? '' : 'disabled'}>↶</button>
-      <button class="round skip" id="bSkip" aria-label="Пропустить">✕</button>
-      <button class="round like" id="bLike" aria-label="В избранное">♥</button>
+      <div class="act back${canBack() ? '' : ' off'}"><div class="bw"><button class="round back" id="bBack" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button></div><span>Назад</span></div>
+      <div class="act"><div class="bw"><button class="round skip" id="bSkip" aria-label="Пропустить">✕</button></div><span>Пропустить</span></div>
+      <div class="act"><div class="bw"><button class="round like" id="bLike" aria-label="В избранное">♥</button></div><span>В избранное</span></div>
     </div>`;
   renderFeed.enter = false;
   $('#bSkip').onclick = () => swipeProgrammatic('skip');
   $('#bLike').onclick = () => swipeProgrammatic('like');
-  $('#bUndo').onclick = undo;
+  $('#bBack').onclick = goBack;
   const card = $('.card.top', v);
   const name = $('.name', card);
   const sc = $('.scroll', card);
@@ -589,7 +607,7 @@ function renderFeed(q = queue()) {
   const relayout = () => { if (!$('.ph', card)) card.classList.remove('hasph'); clamp(); };
   card.querySelectorAll('.ph img').forEach(im => im.addEventListener('load', fade));
   card.querySelectorAll('.ph img').forEach(im => watchPhoto(im, i => i.parentNode, relayout));
-  preload(q[1]); preload(q[2]);
+  preload(q[0]); preload(q[1]); preload(q[2]);
   bindCard(card);
 }
 
@@ -662,11 +680,15 @@ function flyOut(card, value) {
 
 /* ---------- Голосование ---------- */
 function commitVote(value) {
-  const l = queue()[0]; if (!l) return;
+  const back = !!S.view, l = back ? findLot(S.view) : queue()[0]; if (!l) { S.view = null; S.backN = 0; return renderAll(); }
   const prev = l.myVote;
-  S.history.push({ id: l.id, prev });
-  l.myVote = value; S.seen.add(l.id); S.pinned = null; haptic.impact();
-  renderFeed.enter = true; renderAll();
+  S.view = null; S.backN = 0; S.pinned = null; S.seen.add(l.id); haptic.impact(); renderFeed.enter = true;
+  if (back && prev === value) return renderAll(); // решение то же — голос не шлём, идём дальше
+  let pushed = false;
+  if (!back) { S.trail.push(l.id); if (S.trail.length > 20) S.trail.shift(); pushed = true; }
+  S.last = { id: l.id, prev, pushed };
+  l.myVote = value;
+  renderAll();
   showSnack(value === 'like' ? 'В избранном' : 'Пропущено');
   enqueueVote({
     id: l.id, value, lot: lotPayload(l),
@@ -679,7 +701,8 @@ function commitVote(value) {
     },
     fail: e => { // откат — только после последней неудачи
       if (!VQ.jobs.some(j => j.id === l.id)) l.myVote = prev;
-      S.seen.delete(l.id); S.history = S.history.filter(h => h.id !== l.id);
+      if (pushed) { S.seen.delete(l.id); S.trail = S.trail.filter(id => id !== l.id); }
+      if (S.last && S.last.id === l.id) S.last = null;
       S.pinned = l.id; renderAll(); toast('Не сохранён лот ' + l.id + ': ' + errText(e));
     }
   });
@@ -690,19 +713,31 @@ function dropCrm(id) { // сервер удалил строку совпаде�
   if (sheetId === id) closeSheet();
   renderAll();
 }
+// «Назад»: показать предыдущую карточку из истории сессии, голос не меняется
+const backIds = () => S.trail.filter(id => { const l = findLot(id); return l && l.myVote !== ''; });
+const canBack = () => S.backN < backIds().length;
+function goBack() {
+  if (S.busy) return;
+  const ids = backIds(); S.trail = ids;
+  if (S.backN >= ids.length) return;
+  S.backN++; S.view = ids[ids.length - S.backN];
+  haptic.impact(); renderFeed.enter = true; renderAll();
+}
+// «Отменить» в снекбаре — единственное место, где голос откатывается
 function undo() {
-  if (S.busy || !S.history.length) return;
-  const h = S.history.pop(), l = findLot(h.id);
-  if (!l) return renderAll();
+  const h = S.last; if (S.busy || !h) return;
+  S.last = null;
+  const l = findLot(h.id); if (!l) return renderAll();
   const cur = l.myVote;
-  l.myVote = h.prev; S.seen.delete(l.id); S.pinned = l.id; haptic.impact();
+  l.myVote = h.prev; S.seen.delete(l.id); S.pinned = l.id; S.view = null; S.backN = 0; haptic.impact();
+  if (h.pushed) S.trail = S.trail.filter(id => id !== l.id);
   hideSnack(); renderFeed.enter = true; renderAll();
   enqueueVote({
     id: l.id, value: h.prev, lot: lotPayload(l),
     ok: r => { if (r.crmRemoved) dropCrm(l.id); },
     fail: e => {
       if (!VQ.jobs.some(j => j.id === l.id)) l.myVote = cur;
-      S.seen.add(l.id); S.history.push(h); S.pinned = null; renderAll(); toast('Не отменён лот ' + l.id + ': ' + errText(e));
+      S.seen.add(l.id); if (h.pushed) S.trail.push(l.id); S.pinned = null; renderAll(); toast('Не отменён лот ' + l.id + ': ' + errText(e));
     }
   });
 }
