@@ -367,6 +367,12 @@ async function mockApi(action, p = {}) {
   }
   if (action === 'vote') {
     if (!['like', 'skip', 'none'].includes(p.value)) throw new Error('bad_value');
+    if (p.lot) { // как бэкенд: lot принимается как есть, лот не ищем и активность не проверяем
+      const g = p.lot, num = x => x === null || x === undefined || (typeof x === 'number' && isFinite(x));
+      if (g.id !== p.lotId || !num(g.price) || !num(g.median) || !num(g.diff) || !num(g.days) ||
+          (g.url && !/^https:\/\//.test(g.url)) || (g.photo && !/^https:\/\//.test(g.photo))) throw new Error('bad_lot');
+    }
+    (mockDb.voteLog = mockDb.voteLog || []).push(p);
     const v = votes[p.lotId]; if (!v) throw new Error('lot_not_found');
     v.me = p.value === 'none' ? '' : p.value;
     let row = crm.find(r => r.lotId === p.lotId), match = false, removed = false;
@@ -453,7 +459,7 @@ function savingUi() { $('#saving').classList.toggle('on', VQ.jobs.length > 0); }
 function enqueueVote(job) { VQ.jobs.push(job); savingUi(); pump(); }
 async function sendRetry(j) {
   for (let i = 0; ; i++) {
-    try { return await api('vote', { lotId: j.id, value: j.value || 'none' }); }
+    try { return await api('vote', { lotId: j.id, value: j.value || 'none', lot: j.lot }); }
     catch (e) { if (NO_RETRY.has(e.message) || i >= RETRY_MS.length) throw e; await sleep(RETRY_MS[i]); }
   }
 }
@@ -663,7 +669,7 @@ function commitVote(value) {
   renderFeed.enter = true; renderAll();
   showSnack(value === 'like' ? 'В избранном' : 'Пропущено');
   enqueueVote({
-    id: l.id, value,
+    id: l.id, value, lot: lotPayload(l),
     ok: r => {
       if (r.match === true && r.crmItem) { // только match:true — совпадение; crmItem без него просто текущая строка CRM
         haptic.success();
@@ -678,6 +684,7 @@ function commitVote(value) {
     }
   });
 }
+const lotPayload = l => ({ id: l.id, name: l.name, url: l.url, region: l.region, photo: l.photo || '', price: l.price, median: l.median, diff: l.diff, days: l.days });
 function dropCrm(id) { // сервер удалил строку совпадения
   S.crm = S.crm.filter(c => c.id !== id);
   if (sheetId === id) closeSheet();
@@ -691,7 +698,7 @@ function undo() {
   l.myVote = h.prev; S.seen.delete(l.id); S.pinned = l.id; haptic.impact();
   hideSnack(); renderFeed.enter = true; renderAll();
   enqueueVote({
-    id: l.id, value: h.prev,
+    id: l.id, value: h.prev, lot: lotPayload(l),
     ok: r => { if (r.crmRemoved) dropCrm(l.id); },
     fail: e => {
       if (!VQ.jobs.some(j => j.id === l.id)) l.myVote = cur;
