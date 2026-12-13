@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Торги</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root {
+  --bg: var(--tg-theme-bg-color, #ffffff);
+  --text: var(--tg-theme-text-color, #1c1c1e);
+  --hint: var(--tg-theme-hint-color, #8a8a8f);
+  --link: var(--tg-theme-link-color, #2481cc);
+  --btn: var(--tg-theme-button-color, #2481cc);
+  --btn-text: var(--tg-theme-button-text-color, #ffffff);
+  --sec: var(--tg-theme-secondary-bg-color, #f1f1f4);
+  --card: var(--tg-theme-section-bg-color, var(--bg));
+  --line: color-mix(in srgb, var(--hint) 28%, transparent);
+  --good: #2f9e5e;
+  --bad: #d4504a;
+  --radius: 18px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--sec); color: var(--text);
+  font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; background: var(--sec); position: relative; overflow: hidden; }
+
+/* Шапка */
+header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--bg); border-bottom: 1px solid var(--line); min-height: 48px; }
+header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+#refresh { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--link); }
+#refresh svg { width: 20px; height: 20px; }
+#refresh.spin svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+main { flex: 1; min-height: 0; position: relative; }
+.view { position: absolute; inset: 0; display: none; flex-direction: column; }
+.view.on { display: flex; }
+
+/* Нижняя навигация */
+nav { display: flex; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; padding: 12px 8px; color: var(--hint); font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 8px; }
+nav button.on { color: var(--btn); }
+nav .cnt { min-width: 22px; padding: 1px 7px; border-radius: 11px; background: var(--sec); color: var(--hint); font-size: 12px; font-weight: 600; text-align: center; }
+nav button.on .cnt { background: var(--btn); color: var(--btn-text); }
+
+/* Разбор */
+.stack { flex: 1; min-height: 0; position: relative; margin: 14px 14px 6px; }
+.card { position: absolute; inset: 0; background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.07);
+  padding: 18px; display: flex; flex-direction: column; gap: 14px; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; overflow: hidden; }
+.card.back { transform: scale(.95) translateY(12px); pointer-events: none; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.card.enter { animation: enter .2s ease-out; }
+@keyframes enter { from { transform: scale(.95) translateY(12px); } to { transform: none; } }
+.card .tint { position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none; }
+.card .tint.like { background: color-mix(in srgb, var(--good) 22%, transparent); }
+.card .tint.skip { background: color-mix(in srgb, var(--hint) 26%, transparent); }
+.card .stamp { position: absolute; top: 18px; padding: 4px 12px; border: 2px solid; border-radius: 8px; font-weight: 700; font-size: 15px; opacity: 0; pointer-events: none; letter-spacing: .02em; }
+.stamp.like { right: 18px; color: var(--good); transform: rotate(8deg); }
+.stamp.skip { left: 18px; color: var(--hint); transform: rotate(-8deg); }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.disc { font-size: 30px; font-weight: 700; color: var(--good); letter-spacing: -.01em; line-height: 1.1; }
+.tag { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 10px; background: var(--sec); color: var(--hint); }
+.tag.partner { background: color-mix(in srgb, var(--btn) 14%, transparent); color: var(--btn); }
+.namebox { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+.name { font-size: 17px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; cursor: pointer; }
+.card.open .namebox { overflow-y: auto; touch-action: pan-y; }
+.card.open .name { -webkit-line-clamp: unset; display: block; }
+.more { display: none; color: var(--link); font-size: 13px; margin-top: 4px; }
+.card.clamped .more { display: block; }
+.card.open .more { display: none; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fact small { display: block; color: var(--hint); font-size: 12px; }
+.fact b { font-size: 16px; font-weight: 600; }
+.open-link { width: 100%; padding: 11px; border-radius: 12px; background: var(--sec); color: var(--link); font-weight: 500; text-align: center; }
+
+.actions { display: flex; justify-content: center; align-items: center; gap: 22px; padding: 10px 0 14px; }
+.round { width: 60px; height: 60px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 3px 10px rgba(0,0,0,.08); font-size: 26px; display: grid; place-items: center; transition: transform .12s, opacity .2s; }
+.round:active { transform: scale(.92); }
+.round.skip { color: var(--hint); }
+.round.like { color: var(--good); }
+.round.undo { width: 44px; height: 44px; font-size: 20px; color: var(--hint); }
+.round:disabled { opacity: .35; pointer-events: none; }
+
+.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; gap: 8px; color: var(--hint); }
+.empty h2 { margin: 0; color: var(--text); font-size: 20px; }
+.empty p { margin: 0; max-width: 280px; }
+.btn { margin-top: 12px; padding: 11px 20px; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-weight: 600; }
+.btn.ghost { background: var(--sec); color: var(--link); }
+
+/* Отобранные */
+.chips { display: flex; gap: 8px; padding: 12px 14px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; padding: 7px 13px; border-radius: 16px; background: var(--bg); color: var(--text); font-size: 14px; white-space: nowrap; border: 1px solid var(--line); }
+.chip i { font-style: normal; color: var(--hint); margin-left: 5px; }
+.chip.on { background: var(--btn); border-color: var(--btn); color: var(--btn-text); }
+.chip.on i { color: inherit; opacity: .8; }
+.list { flex: 1; overflow-y: auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }
+.item { background: var(--card); border-radius: 14px; padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.item .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; font-weight: 500; }
+.item .nums { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px; }
+.item .nums .d { color: var(--good); font-weight: 700; }
+.item .nums .m { color: var(--hint); }
+.item .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--hint); font-size: 13px; }
+.item .meta .r { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { flex: none; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.s0 { --c: #7d8590; } .s1 { --c: #c28a12; } .s2 { --c: #2a7fd0; } .s3 { --c: #2f9e5e; } .s4 { --c: #1f9a9a; } .s5 { --c: #d4504a; }
+.item .cm { font-size: 13px; color: var(--hint); font-style: italic; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Шторка */
+.backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+.backdrop.on { opacity: 1; pointer-events: auto; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90%; background: var(--bg); border-radius: 20px 20px 0 0; transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 21; display: flex; flex-direction: column; }
+.sheet.on { transform: none; }
+.sheet .grab { width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 8px auto 0; flex: none; }
+.sheet .body { overflow-y: auto; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.sheet .full { font-size: 16px; line-height: 1.4; word-break: break-word; }
+.sheet .facts { border-top: 0; padding-top: 0; grid-template-columns: repeat(3, 1fr); }
+.sheet .sub { color: var(--hint); font-size: 13px; }
+.stbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stbtn { padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 14px; font-weight: 500; color: var(--text); }
+.stbtn.on { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); font-weight: 600; }
+.sheet h3 { margin: 0 0 6px; font-size: 13px; color: var(--hint); font-weight: 500; display: flex; justify-content: space-between; }
+textarea { width: 100%; min-height: 84px; resize: vertical; border: 1.5px solid var(--line); border-radius: 12px; background: var(--sec); color: var(--text); padding: 10px 12px; font: inherit; outline: none; }
+textarea:focus { border-color: var(--btn); }
+
+/* Совпадение */
+.match { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; padding: 24px; }
+.match.on { display: flex; }
+.match .box { background: var(--bg); border-radius: 22px; padding: 26px 22px 20px; width: 100%; text-align: center; animation: pop .28s cubic-bezier(.2,1.2,.4,1); }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+.match h2 { margin: 0 0 10px; font-size: 24px; }
+.match p { margin: 0 0 6px; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.match .sub { color: var(--hint); font-size: 14px; }
+.match .row { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.match .btn { margin: 0; }
+
+.toast { position: absolute; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); background: #2b2b2e; color: #fff; padding: 11px 14px; border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; text-align: center; }
+.toast.on { opacity: 1; transform: none; }
+
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; gap: 8px; color: var(--hint); background: var(--sec); z-index: 60; }
+.center h2 { color: var(--text); margin: 0; font-size: 20px; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Торги</h1>
+    <button id="refresh" aria-label="Обновить">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+  </header>
+  <main>
+    <section id="feed" class="view on"></section>
+    <section id="crm" class="view"></section>
+  </main>
+  <nav>
+    <button data-tab="feed" class="on">Разбор <span class="cnt" id="cntFeed">0</span></button>
+    <button data-tab="crm">Отобранные <span class="cnt" id="cntCrm">0</span></button>
+  </nav>
+
+  <div class="backdrop" id="backdrop"></div>
+  <div class="sheet" id="sheet"></div>
+  <div class="match" id="match"></div>
+  <div class="toast" id="toast"></div>
+  <div class="center hidden" id="gate"></div>
+</div>
+
+<script>
+'use strict';
+// Адрес веб-приложения Apps Script (заполняется при развёртывании)
+const API_URL = '';
+
+const tg = window.Telegram && Telegram.WebApp;
+const MOCK = new URLSearchParams(location.search).get('mock') === '1';
+const $ = (s, r = document) => r.querySelector(s);
+
+/* ---------- Форматирование ---------- */
+const nf = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const NB = ' ';
+const money = v => v == null ? '—' : nf.format(Math.round(v)) + NB + '₽';
+const pct = v => v == null ? '—' : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(1).replace('.', ',') + NB + '%';
+const daysTxt = d => d == null ? '—' : d <= 0 ? 'сегодня' : d + NB + 'дн.';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const byDiff = (a, b) => (a.diff ?? Infinity) - (b.diff ?? Infinity);
+
+/* ---------- Telegram ---------- */
+const haptic = {
+  impact() { try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} },
+  success() { try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+};
+function openLink(url) {
+  if (!url) return;
+  if (tg && tg.openLink && tg.initData) tg.openLink(url); else window.open(url, '_blank', 'noopener');
+}
+
+/* ---------- API ---------- */
+async function realApi(action, params = {}) {
+  if (!API_URL) throw new Error('API_URL не задан');
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ initData: tg.initData, action, ...params }) });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Ошибка');
+  return data;
+}
+async function api(action, params) {
+  try { return await (MOCK ? mockApi(action, params) : realApi(action, params)); }
+  catch (e) {
+    if (e.message === 'forbidden') {
+      if (S.loaded) { S.dead = true; showGate('Сессия устарела', 'Закройте апку и откройте её заново.'); }
+      else showGate('Нет доступа', 'Этот пользователь не добавлен в список участников.');
+    }
+    throw e;
+  }
+}
+
+/* ---------- Фейковый API (?mock=1) ---------- */
+const mockDb = (() => {
+  const base = 'https://torgi.gov.ru/new/public/lots/lot/';
+  // id, наименование, регион, медиана, скидка %, дней
+  const raw = [
+    ['7314940', 'Транспортное средство Hyundai Solaris, 2011 г.в., VIN Z94CT41CABR123456, цвет серебристый, г/н А123ВС 77, пробег не установлен, ПТС имеется, ключи 1 шт. Арестованное имущество, реализуемое в рамках исполнительного производства', 'Москва', 480000, -62.4, 3],
+    ['7314951', 'Автомобиль Kia Rio, 2014 г.в., VIN XWEFK512BE0012345, цвет белый, кузов седан, КПП автоматическая, объём двигателя 1396 куб. см', 'Свердловская область', 620000, -41.8, 7],
+    ['7315002', 'Легковой автомобиль LADA GRANTA 219010, 2017 г.в., VIN XTA219010H0456789, цвет чёрный, государственный регистрационный знак отсутствует', 'Республика Татарстан', 410000, -33.2, 2],
+    ['7315118', 'Транспортное средство Toyota Camry, 2010 г.в., VIN XW7BF4FK30S123456, цвет серый металлик, пробег 214 000 км, имеются повреждения кузова (передний бампер, капот, правое крыло), ключи отсутствуют, документы на ТС в наличии', 'Краснодарский край', 780000, -55.6, 11],
+    ['7315240', 'Автомобиль Volkswagen Polo, 2013 г.в., VIN XW8ZZZ61ZDG012345, цвет синий, седан, 1.6 л, 105 л.с.', 'Новосибирская область', 520000, -47.1, 5],
+    ['7315377', 'Транспортное средство Skoda Octavia, 2012 г.в., VIN XW8AN2NE5CH012345, цвет серебристый, лифтбек, обременения: запрет регистрационных действий', 'Самарская область', 590000, -28.9, 9],
+    ['7315401', 'Автомобиль Renault Duster, 2015 г.в., VIN X7LHSRGAN54123456, цвет коричневый, полный привод, дизельный двигатель, пробег 168 000 км', 'Нижегородская область', 850000, -71.3, 1],
+    ['7315566', 'Транспортное средство Ford Focus, 2008 г.в., VIN X9FLXXEEDL8A12345, цвет серый, хэтчбек, состояние требует ремонта, двигатель не запускается, место хранения: охраняемая стоянка', 'Челябинская область', 480000, -78.7, 4],
+    ['7315689', 'Легковой автомобиль Nissan Qashqai, 2011 г.в., VIN SJNFAAJ10U1234567, цвет чёрный, вариатор, обременения: залог в пользу банка', 'Ростовская область', 700000, -36.5, 13],
+    ['7315703', 'Автомобиль Chevrolet Cruze, 2012 г.в., VIN XUFJA69E8C3012345, цвет красный, седан, 1.8 л, пробег не установлен', 'Пермский край', 450000, -24.2, 6],
+    ['7315822', 'Транспортное средство Mazda 6, 2010 г.в., VIN JMZGH12F301234567, цвет тёмно-синий, седан, 2.0 л, 147 л.с., повреждения салона', 'Красноярский край', 640000, -64.0, 8],
+    ['7315914', 'Автомобиль Mitsubishi Lancer, 2009 г.в., VIN JMBSNCY4A9U012345, цвет серебристый, седан, ПТС оригинал, один владелец после выкупа', 'Республика Башкортостан', 380000, -52.7, 2],
+    ['7316037', 'Легковой автомобиль LADA VESTA GFL110, 2019 г.в., VIN XTAGFL110K0123456, цвет белый, пробег 92 000 км, ключи 2 шт., СТС имеется', 'Воронежская область', 1000000, -22.0, 10],
+    ['7316145', 'Транспортное средство Opel Astra, 2010 г.в., VIN W0LPD6EL3A1234567, цвет серый, хэтчбек, имеются следы коррозии, место нахождения: г. Санкт-Петербург', 'Санкт-Петербург', 360000, -44.3, 12],
+    ['7316250', 'Автомобиль Hyundai Creta, 2018 г.в., VIN Z94G2811LJR123456, цвет оранжевый, пробег 61 000 км', 'Московская область', 1200000, -8.5, 6],
+    ['7316361', 'Транспортное средство BMW 520i, 2011 г.в., VIN WBAFR11080DD12345, цвет чёрный, седан', 'Тюменская область', 900000, -50.0, 40]
+  ];
+  const lots = raw.map(([id, name, region, median, diff, days]) => ({
+    id, name, region, median, diff, days, url: base + id,
+    price: Math.round(median * (1 + diff / 100) / 1000) * 1000
+  }));
+  const votes = {};
+  const set = (id, me, partner) => votes[id] = { me, partner };
+  lots.forEach(l => set(l.id, '', ''));
+  // Денис уже лайкнул несколько лотов — можно получить совпадение
+  ['7314940', '7315401', '7315566', '7315822'].forEach(id => votes[id].partner = 'like');
+  votes['7315118'].partner = 'skip';
+  // мои голоса
+  votes['7315002'].me = 'like'; votes['7315240'].me = 'like'; votes['7315118'].me = 'skip'; votes['7316145'].me = 'skip';
+  // готовые совпадения
+  ['7314951', '7315689', '7316037'].forEach(id => { votes[id].me = 'like'; votes[id].partner = 'like'; });
+  const iso = d => new Date(Date.now() - d * 86400000).toISOString();
+  const crm = [
+    { lotId: '7314951', status: 'Можно брать', comment: '', matchedAt: iso(3) },
+    { lotId: '7315689', status: 'Запросили детали', comment: 'Звонил продавцу, ждём фото салона и сканы ПТС.', matchedAt: iso(2) },
+    { lotId: '7316037', status: 'Не смотрели', comment: '', matchedAt: iso(0.2) }
+  ];
+  return { lots, votes, crm };
+})();
+
+const STATUSES = ['Не смотрели', 'Разобрать детальнее', 'Запросили детали', 'Можно брать', 'Отправили заявку', 'Не подходит'];
+
+async function mockApi(action, p = {}) {
+  await new Promise(r => setTimeout(r, 220));
+  if (mockDb.forbid) throw new Error('forbidden'); // для проверки: mockDb.forbid = true
+  const { lots, votes, crm } = mockDb;
+  const lot = id => lots.find(l => l.id === id);
+  const view = l => ({ ...l, myVote: votes[l.id].me, partnerVote: votes[l.id].partner });
+  const crmView = row => ({ ...view(lot(row.lotId)), status: row.status, comment: row.comment, matchedAt: row.matchedAt });
+  if (action === 'init') {
+    return {
+      ok: true, me: { id: '360129729', name: 'Максим' }, partner: { id: '294427892', name: 'Денис' }, statuses: STATUSES,
+      feed: lots.filter(l => l.diff <= -20 && (l.days == null || l.days <= 15)).sort(byDiff).map(view),
+      crm: crm.map(crmView).sort(byDiff)
+    };
+  }
+  if (action === 'vote') {
+    if (!['like', 'skip', 'none'].includes(p.value)) throw new Error('bad_value');
+    const v = votes[p.lotId]; if (!v) throw new Error('lot_not_found');
+    v.me = p.value === 'none' ? '' : p.value;
+    let row = crm.find(r => r.lotId === p.lotId), match = false, removed = false;
+    if (p.value === 'like' && v.partner === 'like' && !row) {
+      row = { lotId: p.lotId, status: STATUSES[0], comment: '', matchedAt: new Date().toISOString() };
+      crm.push(row); match = true;
+    } else if (p.value !== 'like' && row && row.status === STATUSES[0] && !row.comment) {
+      crm.splice(crm.indexOf(row), 1); row = null; removed = true;
+    }
+    const out = { ok: true, match };
+    if (row) out.crmItem = crmView(row);
+    if (removed) out.crmRemoved = true;
+    return out;
+  }
+  if (action === 'setStatus') {
+    const row = crm.find(r => r.lotId === p.lotId);
+    if (!STATUSES.includes(p.status)) throw new Error('bad_status');
+    if (!row) throw new Error('not_in_crm');
+    row.status = p.status; return { ok: true };
+  }
+  if (action === 'setComment') {
+    const row = crm.find(r => r.lotId === p.lotId); if (!row) throw new Error('not_in_crm');
+    row.comment = String(p.comment || '').slice(0, 2000); return { ok: true };
+  }
+  throw new Error('unknown_action');
+}
+
+/* ---------- Состояние ---------- */
+const S = {
+  me: null, partner: { name: 'Партнёр' }, statuses: STATUSES, feed: [], crm: [],
+  tab: 'feed', filter: 'all', history: [], pinned: null, mode: 'new', seen: new Set(), dead: false, busy: false, pending: 0, loadSeq: 0, loaded: false
+};
+const findLot = id => S.feed.find(l => l.id === id);
+// Очередь: неразобранные; в режиме «пропущенные» — после них ещё skip-лоты, не просмотренные в этом проходе
+const queue = () => {
+  const q = S.feed.filter(l => l.myVote === '').sort(byDiff);
+  if (S.mode === 'review') q.push(...S.feed.filter(l => l.myVote === 'skip' && !S.seen.has(l.id)).sort(byDiff));
+  if (S.pinned) { // лот после отката/отмены показываем первым
+    const p = findLot(S.pinned);
+    if (p) { const i = q.indexOf(p); if (i !== 0) { if (i > 0) q.splice(i, 1); q.unshift(p); } }
+  }
+  return q;
+};
+
+/* ---------- Тост ---------- */
+let toastTimer;
+function toast(msg) {
+  if (!$('#gate').classList.contains('hidden')) return; // поверх экрана-заглушки тост не нужен
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2800);
+}
+
+/* ---------- Загрузка ---------- */
+async function load(silent) {
+  if (S.dead) return;
+  const seq = ++S.loadSeq;
+  if (!silent) { $('#refresh').classList.add('spin'); }
+  try {
+    const d = await api('init');
+    if (seq !== S.loadSeq) return;
+    S.me = d.me; S.partner = d.partner; S.statuses = d.statuses || STATUSES;
+    S.feed = d.feed; S.crm = d.crm; S.loaded = true;
+    S.history = S.history.filter(h => findLot(h.id));
+    if (S.pinned && !findLot(S.pinned)) S.pinned = null;
+    renderAll();
+    if (sheetId && !S.crm.find(c => c.id === sheetId)) closeSheet();
+  } catch (e) {
+    if (e.message === 'forbidden') return; // экран уже показан в api()
+    if (!S.loaded) showError(e.message);
+    else if (!silent) toast('Не удалось обновить: ' + e.message);
+  } finally {
+    if (seq === S.loadSeq) $('#refresh').classList.remove('spin');
+  }
+}
+function showGate(title, text, retry) {
+  const g = $('#gate'); g.classList.remove('hidden');
+  g.innerHTML = `<h2>${esc(title)}</h2><div>${esc(text)}</div>${retry ? '<button class="btn" id="gateRetry">Повторить</button>' : ''}`;
+  if (retry) $('#gateRetry').onclick = () => { g.classList.add('hidden'); load(); };
+}
+function showError(msg) { showGate('Не удалось загрузить', msg, true); }
+
+/* ---------- Рендер ---------- */
+function renderAll() {
+  const q = queue();
+  $('#cntFeed').textContent = S.feed.filter(l => l.myVote === '').length;
+  $('#cntCrm').textContent = S.crm.length;
+  renderFeed(q); renderCrm();
+}
+
+function cardHTML(l, kind) {
+  const tags = [];
+  if (l.partnerVote === 'like') tags.push(`<span class="tag partner">${esc(S.partner.name)} ♥</span>`);
+  if (l.myVote === 'skip') tags.push('<span class="tag">пропускали</span>');
+  return `<div class="card ${kind}" data-id="${esc(l.id)}">
+    <div class="tint like"></div><div class="tint skip"></div>
+    <div class="stamp like">В ИЗБРАННОЕ</div><div class="stamp skip">ПРОПУСК</div>
+    <div class="badges"><span class="disc">${pct(l.diff)}</span>${tags.join('')}</div>
+    <div class="namebox"><div class="name">${esc(l.name)}</div><div class="more">Показать полностью</div></div>
+    <div class="facts">
+      <div class="fact"><small>Текущая цена</small><b>${money(l.price)}</b></div>
+      <div class="fact"><small>Медиана</small><b>${money(l.median)}</b></div>
+      <div class="fact"><small>До окончания</small><b>${daysTxt(l.days)}</b></div>
+      <div class="fact"><small>Регион</small><b>${esc(l.region || '—')}</b></div>
+    </div>
+    <button class="open-link" data-link="${esc(l.url)}">Открыть объявление</button>
+  </div>`;
+}
+
+function renderFeed(q = queue()) {
+  const v = $('#feed');
+  if (!S.loaded) { v.innerHTML = '<div class="empty"><p>Загрузка…</p></div>'; return; }
+  if (!q.length) {
+    S.mode = 'new'; // проход по пропущенным закончен
+    const skipped = S.feed.filter(l => l.myVote === 'skip').length;
+    v.innerHTML = `<div class="empty"><h2>${skipped ? 'Новые лоты разобраны' : 'Всё разобрано'}</h2>
+      ${skipped ? `<p>Пропущено: ${skipped}</p>` : '<p>Новые лоты появятся после обновления таблицы.</p>'}
+      ${skipped ? '<button class="btn" id="review">Пройтись по пропущенным</button>' : ''}
+      <button class="btn ghost" id="again">Обновить</button>
+      ${S.history.length ? '<button class="btn ghost" id="undoEmpty">Отменить последнее</button>' : ''}</div>`;
+    const rv = $('#review'); if (rv) rv.onclick = () => { S.mode = 'review'; S.seen = new Set(); renderFeed.enter = true; renderAll(); };
+    $('#again').onclick = () => load();
+    const u = $('#undoEmpty'); if (u) u.onclick = undo;
+    return;
+  }
+  v.innerHTML = `<div class="stack">${q[1] ? cardHTML(q[1], 'back') : ''}${cardHTML(q[0], 'top' + (renderFeed.enter ? ' enter' : ''))}</div>
+    <div class="actions">
+      <button class="round undo" id="bUndo" aria-label="Отменить" ${S.history.length ? '' : 'disabled'}>↶</button>
+      <button class="round skip" id="bSkip" aria-label="Пропустить">✕</button>
+      <button class="round like" id="bLike" aria-label="В избранное">♥</button>
+    </div>`;
+  renderFeed.enter = false;
+  $('#bSkip').onclick = () => swipeProgrammatic('skip');
+  $('#bLike').onclick = () => swipeProgrammatic('like');
+  $('#bUndo').onclick = undo;
+  const card = $('.card.top', v) || $('.card:last-child', v);
+  const name = $('.name', card);
+  if (name.scrollHeight > name.clientHeight + 1) card.classList.add('clamped');
+  bindCard(card);
+}
+
+/* ---------- Свайп ---------- */
+function bindCard(card) {
+  let sx = 0, sy = 0, dx = 0, t0 = 0, drag = false, moved = false, id = null;
+  const W = () => card.parentElement.clientWidth;
+  const tintLike = $('.tint.like', card), tintSkip = $('.tint.skip', card);
+  const stLike = $('.stamp.like', card), stSkip = $('.stamp.skip', card);
+  const link = $('.open-link', card);
+  link.addEventListener('pointerdown', e => e.stopPropagation());
+  link.addEventListener('click', e => { e.stopPropagation(); openLink(link.dataset.link); });
+
+  function paint(x, y) {
+    const k = Math.min(1, Math.abs(x) / (W() * 0.3));
+    card.style.transform = `translate(${x}px, ${y}px) rotate(${x / W() * 14}deg)`;
+    tintLike.style.opacity = stLike.style.opacity = x > 0 ? k : 0;
+    tintSkip.style.opacity = stSkip.style.opacity = x < 0 ? k : 0;
+  }
+  card._paint = paint;
+  card.addEventListener('pointerdown', e => {
+    if (S.busy || e.button > 0) return;
+    drag = true; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; t0 = performance.now(); id = e.pointerId;
+    card.style.transition = 'none';
+  });
+  card.addEventListener('pointermove', e => {
+    if (!drag) return;
+    dx = e.clientX - sx; const dy = e.clientY - sy;
+    if (!moved && Math.abs(dx) < 6) return;
+    if (!moved) { if (Math.abs(dy) > Math.abs(dx) * 1.5) { drag = false; return; } moved = true; try { card.setPointerCapture(id); } catch (_) {} }
+    paint(dx, dy * 0.35);
+  });
+  const end = e => {
+    if (!drag) return; drag = false;
+    if (!moved) { // тап: раскрыть/свернуть название
+      card.style.transition = '';
+      if (e.type === 'pointerup' && e.target.closest('.namebox')) card.classList.toggle('open');
+      return;
+    }
+    const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+    if (e.type === 'pointerup' && (Math.abs(dx) > W() * 0.3 || (Math.abs(dx) > 50 && v > 0.5))) flyOut(card, dx > 0 ? 'like' : 'skip');
+    else { // возврат на место
+      card.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)';
+      paint(0, 0); card.style.transform = '';
+    }
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+function swipeProgrammatic(value) {
+  const card = $('#feed .card.top'); if (!card || S.busy) return;
+  card.style.transition = 'transform .28s cubic-bezier(.4,0,.6,1)';
+  card._paint && card._paint(0, 0);
+  flyOut(card, value);
+}
+function flyOut(card, value) {
+  S.busy = true;
+  const dir = value === 'like' ? 1 : -1, W = card.parentElement.clientWidth;
+  card.style.transition = 'transform .28s cubic-bezier(.4,0,.6,1)';
+  requestAnimationFrame(() => {
+    card.style.transform = `translate(${dir * W * 1.3}px, 20px) rotate(${dir * 18}deg)`;
+    $('.tint.' + value, card).style.opacity = 1; $('.stamp.' + value, card).style.opacity = 1;
+  });
+  setTimeout(() => { S.busy = false; commitVote(value); }, 260);
+}
+
+/* ---------- Голосование ---------- */
+async function commitVote(value) {
+  const l = queue()[0]; if (!l) return;
+  const prev = l.myVote;
+  S.history.push({ id: l.id, prev });
+  l.myVote = value; S.seen.add(l.id); S.pinned = null; haptic.impact();
+  renderFeed.enter = true; renderAll();
+  await sendVote(l, value, prev, true);
+}
+async function sendVote(l, value, prev, pushed) {
+  S.pending++;
+  try {
+    const r = await api('vote', { lotId: l.id, value: value || 'none' });
+    if (r.match === true && r.crmItem) { // только match:true — совпадение; crmItem без него просто текущая строка CRM
+      haptic.success();
+      if (!S.crm.find(c => c.id === r.crmItem.id)) S.crm.push(r.crmItem);
+      S.crm.sort(byDiff); renderAll(); showMatch(r.crmItem);
+    } else if (r.crmRemoved) dropCrm(l.id);
+  } catch (e) { // откат
+    l.myVote = prev; S.seen.delete(l.id);
+    if (pushed) S.history = S.history.filter(h => h.id !== l.id);
+    S.pinned = l.id; renderAll(); toast('Не удалось сохранить: ' + e.message);
+  } finally { S.pending--; }
+}
+function dropCrm(id) { // сервер удалил строку совпадения
+  S.crm = S.crm.filter(c => c.id !== id);
+  if (sheetId === id) closeSheet();
+  renderAll();
+}
+async function undo() {
+  if (S.busy || !S.history.length) return;
+  const h = S.history.pop(), l = findLot(h.id);
+  if (!l) return renderAll();
+  const cur = l.myVote;
+  l.myVote = h.prev; S.seen.delete(l.id); S.pinned = l.id; haptic.impact();
+  renderFeed.enter = true; renderAll();
+  S.pending++;
+  try {
+    const r = await api('vote', { lotId: l.id, value: h.prev || 'none' });
+    if (r.crmRemoved) dropCrm(l.id);
+  } catch (e) {
+    l.myVote = cur; S.seen.add(l.id); S.history.push(h); S.pinned = null; renderAll(); toast('Не удалось отменить: ' + e.message);
+  } finally { S.pending--; }
+}
+
+/* ---------- Оверлей совпадения ---------- */
+function showMatch(item) {
+  const m = $('#match');
+  m.innerHTML = `<div class="box"><h2>🎯 Совпадение!</h2>
+    <p>${esc(item.name)}</p><div class="sub">${pct(item.diff)} · ${money(item.price)}</div>
+    <div class="row"><button class="btn" id="mGo">В отобранные</button><button class="btn ghost" id="mClose">Продолжить разбор</button></div></div>`;
+  m.classList.add('on');
+  $('#mClose').onclick = () => m.classList.remove('on');
+  $('#mGo').onclick = () => { m.classList.remove('on'); setTab('crm'); };
+}
+
+/* ---------- Отобранные ---------- */
+const stIdx = s => Math.max(0, S.statuses.indexOf(s));
+function renderCrm() {
+  const v = $('#crm');
+  const counts = {}; S.crm.forEach(c => counts[c.status] = (counts[c.status] || 0) + 1);
+  const chip = (key, label, n) => `<button class="chip ${S.filter === key ? 'on' : ''}" data-f="${esc(key)}">${esc(label)}<i>${n}</i></button>`;
+  const items = S.crm.filter(c => S.filter === 'all' || c.status === S.filter).sort(byDiff);
+  v.innerHTML = `<div class="chips">${chip('all', 'Все', S.crm.length)}${S.statuses.map(s => chip(s, s, counts[s] || 0)).join('')}</div>
+    <div class="list">${items.length ? items.map(c => `<button class="item" data-id="${esc(c.id)}">
+      <div class="t">${esc(c.name)}</div>
+      <div class="nums"><span class="d">${pct(c.diff)}</span><span>${money(c.price)}</span><span class="m">медиана ${money(c.median)}</span></div>
+      ${c.comment ? `<div class="cm">${esc(c.comment)}</div>` : ''}
+      <div class="meta"><span class="r">${daysTxt(c.days)} · ${esc(c.region || '—')}</span><span class="pill s${stIdx(c.status)}">${esc(c.status)}</span></div>
+    </button>`).join('') : `<div class="empty"><h2>${S.crm.length ? 'Здесь пусто' : 'Пока нет совпадений'}</h2><p>${S.crm.length ? 'Нет лотов с этим статусом.' : 'Лоты, которые лайкнете вы оба, появятся здесь.'}</p></div>`}</div>`;
+  v.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderCrm(); });
+  v.querySelectorAll('.item').forEach(b => b.onclick = () => openSheet(b.dataset.id));
+}
+
+/* ---------- Шторка лота ---------- */
+let sheetId = null, cmTimer = null, cmDirty = false;
+function openSheet(id) {
+  const c = S.crm.find(x => x.id === id); if (!c) return;
+  sheetId = id; cmDirty = false;
+  $('#sheet').innerHTML = `<div class="grab"></div><div class="body">
+    <div class="full">${esc(c.name)}</div>
+    <div class="facts">
+      <div class="fact"><small>Цена</small><b>${money(c.price)}</b></div>
+      <div class="fact"><small>Медиана</small><b>${money(c.median)}</b></div>
+      <div class="fact"><small>К медиане</small><b style="color:var(--good)">${pct(c.diff)}</b></div>
+    </div>
+    <div class="sub">${daysTxt(c.days)} до окончания · ${esc(c.region || '—')}</div>
+    <div><h3>Статус</h3><div class="stbtns" id="stBtns"></div></div>
+    <div><h3>Комментарий <span id="cmState"></span></h3><textarea id="cm" maxlength="2000" placeholder="Заметки по лоту"></textarea></div>
+    <button class="btn" id="shLink" style="margin:0">Открыть объявление</button>
+    <button class="btn ghost" id="shClose" style="margin:0">Закрыть</button></div>`;
+  $('#cm').value = c.comment || '';
+  paintStatuses(c);
+  $('#cm').oninput = () => { cmDirty = true; $('#cmState').textContent = ''; clearTimeout(cmTimer); cmTimer = setTimeout(flushComment, 800); };
+  $('#shLink').onclick = () => openLink(c.url);
+  $('#shClose').onclick = closeSheet;
+  $('#backdrop').classList.add('on'); $('#sheet').classList.add('on');
+}
+function paintStatuses(c) {
+  const box = $('#stBtns'); if (!box) return;
+  box.innerHTML = S.statuses.map((s, i) => `<button class="stbtn s${i} ${c.status === s ? 'on' : ''}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  box.querySelectorAll('.stbtn').forEach(b => b.onclick = () => changeStatus(c, b.dataset.s));
+}
+async function changeStatus(c, s) {
+  if (c.status === s) return;
+  const prev = c.status; c.status = s; haptic.impact(); paintStatuses(c); renderCrm();
+  try { await api('setStatus', { lotId: c.id, status: s }); }
+  catch (e) { c.status = prev; paintStatuses(c); renderCrm(); toast('Не удалось сменить статус: ' + e.message); }
+}
+async function flushComment() {
+  clearTimeout(cmTimer);
+  const ta = $('#cm'), c = S.crm.find(x => x.id === sheetId);
+  if (!cmDirty || !ta || !c) return;
+  cmDirty = false; const text = ta.value, st = $('#cmState'); c.comment = text; st.textContent = 'Сохранение…';
+  try { await api('setComment', { lotId: c.id, comment: text }); if ($('#cmState') === st) st.textContent = 'Сохранено'; }
+  catch (e) { if ($('#cmState') === st) st.textContent = 'Не сохранено'; toast('Не удалось сохранить комментарий'); }
+}
+function closeSheet() {
+  flushComment(); sheetId = null;
+  $('#backdrop').classList.remove('on'); $('#sheet').classList.remove('on');
+  renderCrm();
+}
+$('#backdrop').onclick = closeSheet;
+
+/* ---------- Вкладки и запуск ---------- */
+function setTab(t) {
+  S.tab = t;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('#feed').classList.toggle('on', t === 'feed'); $('#crm').classList.toggle('on', t === 'crm');
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (sheetId) closeSheet(); setTab(b.dataset.tab); });
+$('#refresh').onclick = () => load();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.loaded && !S.pending && !S.busy && !sheetId) load(true);
+});
+
+(function start() {
+  if (tg) {
+    try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
+  }
+  if (!MOCK && !(tg && tg.initData)) {
+    return showGate('Откройте апку через бота в Telegram', 'Страница работает только внутри Telegram Mini App.');
+  }
+  renderFeed(); load();
+})();
+</script>
+</body>
+</html>
