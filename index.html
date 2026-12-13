@@ -18,7 +18,9 @@
   --line: color-mix(in srgb, var(--hint) 28%, transparent);
   --good: #2f9e5e;
   --bad: #d4504a;
-  --radius: 18px;
+  --radius: 16px;
+  --nav-h: 50px;
+  --ease: cubic-bezier(.2,.8,.2,1);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--sec); color: var(--text);
@@ -27,9 +29,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; background: var(--sec); position: relative; overflow: hidden; }
 
 /* Шапка */
-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--bg); border-bottom: 1px solid var(--line); min-height: 48px; }
-header h1 { margin: 0; font-size: 17px; font-weight: 600; }
-#refresh { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--link); }
+header { display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 16px; background: var(--bg); border-bottom: 1px solid var(--line); min-height: 44px; flex: none; }
+header h1 { margin: 0; font-size: 17px; font-weight: 600; flex: 1; }
+#saving { color: var(--hint); font-size: 13px; opacity: 0; transition: opacity .2s; }
+#saving.on { opacity: 1; }
+#refresh { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--link); }
 #refresh svg { width: 20px; height: 20px; }
 #refresh.spin svg { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -39,95 +43,128 @@ main { flex: 1; min-height: 0; position: relative; }
 .view.on { display: flex; }
 
 /* Нижняя навигация */
-nav { display: flex; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-nav button { flex: 1; padding: 12px 8px; color: var(--hint); font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 8px; }
+nav { display: flex; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); flex: none; }
+nav button { flex: 1; height: var(--nav-h); color: var(--hint); font-weight: 500; display: flex; justify-content: center; align-items: center; gap: 8px; }
 nav button.on { color: var(--btn); }
 nav .cnt { min-width: 22px; padding: 1px 7px; border-radius: 11px; background: var(--sec); color: var(--hint); font-size: 12px; font-weight: 600; text-align: center; }
 nav button.on .cnt { background: var(--btn); color: var(--btn-text); }
 
-/* Разбор */
-.stack { flex: 1; min-height: 0; position: relative; margin: 14px 14px 6px; }
-.card { position: absolute; inset: 0; background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.07);
-  padding: 18px; display: flex; flex-direction: column; gap: 14px; touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; overflow: hidden; }
-.card.back { transform: scale(.95) translateY(12px); pointer-events: none; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+/* Разбор: прогресс */
+.prog { flex: none; padding: 10px 18px 0; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--hint); }
+.prog b { color: var(--text); font-weight: 600; }
+.prog .bar { flex: 1; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.prog .bar i { display: block; height: 100%; background: var(--btn); border-radius: 2px; transition: width .25s var(--ease); }
+
+/* Разбор: карточка */
+.stack { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 14px 6px; }
+.deck { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.peek { position: absolute; inset: 0; background: var(--card); border-radius: var(--radius); transform: scale(.95) translateY(10px); box-shadow: 0 1px 3px rgba(0,0,0,.08); opacity: .7; }
+.card { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--card); border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.08); touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; overflow: hidden; }
 .card.enter { animation: enter .2s ease-out; }
-@keyframes enter { from { transform: scale(.95) translateY(12px); } to { transform: none; } }
-.card .tint { position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none; }
-.card .tint.like { background: color-mix(in srgb, var(--good) 22%, transparent); }
-.card .tint.skip { background: color-mix(in srgb, var(--hint) 26%, transparent); }
-.card .stamp { position: absolute; top: 18px; padding: 4px 12px; border: 2px solid; border-radius: 8px; font-weight: 700; font-size: 15px; opacity: 0; pointer-events: none; letter-spacing: .02em; }
-.stamp.like { right: 18px; color: var(--good); transform: rotate(8deg); }
-.stamp.skip { left: 18px; color: var(--hint); transform: rotate(-8deg); }
-.ph { flex: none; margin: -18px -18px 0; aspect-ratio: 4 / 3; background: var(--sec); overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; cursor: pointer; }
+@keyframes enter { from { transform: scale(.95) translateY(10px); } to { transform: none; } }
+.scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.card.fade .scroll { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.card .tint { z-index: 2; position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none; }
+.card .tint.like { background: color-mix(in srgb, var(--good) 20%, transparent); }
+.card .tint.skip { background: color-mix(in srgb, var(--hint) 24%, transparent); }
+.card .stamp { z-index: 2; position: absolute; top: 64px; padding: 5px 12px; border: 2.5px solid; border-radius: 10px; font-weight: 700; font-size: 17px; opacity: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--card) 82%, transparent); }
+.stamp.like { right: 16px; color: var(--good); transform: rotate(8deg); }
+.stamp.skip { left: 16px; color: var(--hint); transform: rotate(-8deg); }
+.ph { position: relative; flex: none; aspect-ratio: 4 / 3; max-height: 28vh; max-height: 28dvh; width: 100%; background: var(--sec); overflow: hidden; cursor: pointer; }
 .ph img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
-.badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.disc { font-size: 30px; font-weight: 700; color: var(--good); letter-spacing: -.01em; line-height: 1.1; }
-.tag { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 10px; background: var(--sec); color: var(--hint); }
-.tag.partner { background: color-mix(in srgb, var(--btn) 14%, transparent); color: var(--btn); }
-.namebox { flex: 1; min-height: 0; overflow: hidden; position: relative; }
-.name { font-size: 17px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; cursor: pointer; }
-.card.open .namebox { overflow-y: auto; touch-action: pan-y; }
+.ph .disc { position: absolute; left: 12px; top: 12px; }
+.disc { display: inline-block; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.disc.big { font-size: 38px; color: var(--c); }
+.ph .disc { font-size: 20px; padding: 4px 11px; border-radius: 10px; background: var(--c); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.card.hasph .disc.big { display: none; }
+.d3 { --c: #12873f; } .d2 { --c: #2f9e5e; } .d1 { --c: #6a9a7e; }
+.info { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+.price small { display: block; color: var(--hint); font-size: 12.5px; }
+.price b { font-size: 26px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags:empty { display: none; }
+.tag { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 10px; background: var(--sec); color: var(--hint); }
+.tag.partner { background: color-mix(in srgb, var(--btn) 16%, transparent); color: var(--btn); }
+.name { font-size: 15.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; cursor: pointer; }
 .card.open .name { -webkit-line-clamp: unset; display: block; }
-.more { display: none; color: var(--link); font-size: 13px; margin-top: 4px; }
+.more { display: none; color: var(--link); font-size: 14px; margin-top: 2px; cursor: pointer; }
 .card.clamped .more { display: block; }
 .card.open .more { display: none; }
-.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.fact small { display: block; color: var(--hint); font-size: 12px; }
-.fact b { font-size: 16px; font-weight: 600; }
-.open-link { width: 100%; padding: 11px; border-radius: 12px; background: var(--sec); color: var(--link); font-weight: 500; text-align: center; }
+.sec { color: var(--hint); font-size: 14px; display: flex; flex-direction: column; gap: 1px; }
+.open-link { flex: none; width: 100%; min-height: 46px; border-top: 1px solid var(--line); color: var(--link); font-weight: 500; text-align: center; }
 
-.actions { display: flex; justify-content: center; align-items: center; gap: 22px; padding: 10px 0 14px; }
-.round { width: 60px; height: 60px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 3px 10px rgba(0,0,0,.08); font-size: 26px; display: grid; place-items: center; transition: transform .12s, opacity .2s; }
+.actions { flex: none; display: flex; justify-content: center; align-items: center; gap: 24px; padding: 8px 0 12px; }
+.round { width: 60px; height: 60px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 3px 10px rgba(0,0,0,.1); font-size: 26px; display: grid; place-items: center; transition: transform .12s, opacity .2s; }
 .round:active { transform: scale(.92); }
 .round.skip { color: var(--hint); }
 .round.like { color: var(--good); }
-.round.undo { width: 44px; height: 44px; font-size: 20px; color: var(--hint); }
-.round:disabled { opacity: .35; pointer-events: none; }
+.round.undo { width: 44px; height: 44px; font-size: 22px; color: var(--text); box-shadow: none; border: 1.5px solid var(--line); background: transparent; }
+.round.undo:disabled { opacity: .4; border-style: dashed; color: var(--hint); pointer-events: none; }
 
 .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; gap: 8px; color: var(--hint); }
 .empty h2 { margin: 0; color: var(--text); font-size: 20px; }
 .empty p { margin: 0; max-width: 280px; }
-.btn { margin-top: 12px; padding: 11px 20px; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-weight: 600; }
+.btn { margin-top: 12px; min-height: 44px; padding: 11px 20px; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-weight: 600; }
 .btn.ghost { background: var(--sec); color: var(--link); }
 
+/* Скелетоны */
+.sk { background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 45%, transparent) 50%, var(--line) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; border-radius: 8px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.sk-line { height: 14px; margin-bottom: 8px; }
+.sk-card .ph { cursor: default; }
+.sk-card .ph.sk { border-radius: 0; }
+
 /* Отобранные */
-.chips { display: flex; gap: 8px; padding: 12px 14px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.chipwrap { position: relative; flex: none; }
+.chipwrap.fl { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+.chipwrap.fr { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.chipwrap.fl.fr { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.chips { display: flex; gap: 8px; padding: 10px 14px; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { flex: none; padding: 7px 13px; border-radius: 16px; background: var(--bg); color: var(--text); font-size: 14px; white-space: nowrap; border: 1px solid var(--line); }
-.chip i { font-style: normal; color: var(--hint); margin-left: 5px; }
-.chip.on { background: var(--btn); border-color: var(--btn); color: var(--btn-text); }
+.chip { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; background: var(--card); color: var(--text); font-size: 14px; white-space: nowrap; border: 1px solid var(--line); transition: background .15s, color .15s; }
+.chip i { font-style: normal; color: var(--hint); margin-left: 6px; }
+.chip.zero { opacity: .5; }
+.chip.on { background: var(--btn); border-color: var(--btn); color: var(--btn-text); opacity: 1; }
 .chip.on i { color: inherit; opacity: .8; }
-.list { flex: 1; overflow-y: auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }
-.item { background: var(--card); border-radius: 14px; padding: 12px 14px; text-align: left; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
-.item .hd { display: flex; gap: 12px; align-items: flex-start; }
+.list { flex: 1; overflow-y: auto; padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }
+.item { background: var(--card); border-radius: 14px; padding: 12px; text-align: left; display: flex; gap: 12px; align-items: flex-start; box-shadow: 0 1px 2px rgba(0,0,0,.06); flex: none; width: 100%; }
 .item .th { flex: none; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--sec); }
-.item .t { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; font-weight: 500; }
-.item .nums { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px; }
-.item .nums .d { color: var(--good); font-weight: 700; }
-.item .nums .m { color: var(--hint); }
-.item .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--hint); font-size: 13px; }
-.item .meta .r { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.item .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; font-weight: 500; line-height: 1.3; }
+.item .nums { font-size: 14px; }
+.item .nums .d { color: var(--c); font-weight: 700; }
+.item .meta { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; color: var(--hint); font-size: 13px; }
+.item .meta .r { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill { flex: none; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
 .s0 { --c: #7d8590; } .s1 { --c: #c28a12; } .s2 { --c: #2a7fd0; } .s3 { --c: #2f9e5e; } .s4 { --c: #1f9a9a; } .s5 { --c: #d4504a; }
-.item .cm { font-size: 13px; color: var(--hint); font-style: italic; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.item .cm { font-size: 13px; color: var(--hint); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Шторка */
 .backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
 .backdrop.on { opacity: 1; pointer-events: auto; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90%; background: var(--bg); border-radius: 20px 20px 0 0; transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 21; display: flex; flex-direction: column; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90%; background: var(--bg); border-radius: 20px 20px 0 0; transform: translateY(105%); transition: transform .26s var(--ease); z-index: 21; display: flex; flex-direction: column; }
 .sheet.on { transform: none; }
-.sheet .grab { width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 8px auto 0; flex: none; }
-.sheet .body { overflow-y: auto; padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
-.sheet .ph { margin: 0; border-radius: 12px; cursor: default; }
+.sheet .grabzone { flex: none; padding: 14px 0 16px; touch-action: none; cursor: grab; }
+.sheet .grab { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto; }
+.sheet .body { overflow-y: auto; padding: 2px 18px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.sheet .ph { border-radius: 12px; cursor: default; max-height: 32dvh; }
 .sheet .full { font-size: 16px; line-height: 1.4; word-break: break-word; }
-.sheet .facts { border-top: 0; padding-top: 0; grid-template-columns: repeat(3, 1fr); }
+.sheet .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fact small { display: block; color: var(--hint); font-size: 12px; }
+.fact b { font-size: 16px; font-weight: 600; }
 .sheet .sub { color: var(--hint); font-size: 13px; }
 .stbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.stbtn { padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 14px; font-weight: 500; color: var(--text); }
+.stbtn { min-height: 48px; padding: 8px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 14px; font-weight: 500; color: var(--text); transition: background .15s, border-color .15s; }
 .stbtn.on { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); font-weight: 600; }
 .sheet h3 { margin: 0 0 6px; font-size: 13px; color: var(--hint); font-weight: 500; display: flex; justify-content: space-between; }
+#cmState { opacity: 0; transition: opacity .3s; }
+#cmState.on { opacity: 1; }
 textarea { width: 100%; min-height: 84px; resize: vertical; border: 1.5px solid var(--line); border-radius: 12px; background: var(--sec); color: var(--text); padding: 10px 12px; font: inherit; outline: none; }
 textarea:focus { border-color: var(--btn); }
+.sheet .linkbtn { min-height: 46px; color: var(--link); font-weight: 500; text-align: center; }
 
 /* Совпадение */
 .match { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; padding: 24px; }
@@ -140,18 +177,37 @@ textarea:focus { border-color: var(--btn); }
 .match .row { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 .match .btn { margin: 0; }
 
-.toast { position: absolute; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); background: #2b2b2e; color: #fff; padding: 11px 14px; border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; text-align: center; }
+.toast, .snack { position: absolute; left: 16px; right: 16px; background: #2b2b2e; color: #fff; border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.toast { bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); padding: 11px 14px; text-align: center; }
+.snack { top: 49px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 16px; min-height: 44px; }
+.snack button { min-height: 44px; padding: 0 14px; color: #6ab3f3; font-weight: 600; }
 .toast.on { opacity: 1; transform: none; }
+.snack.on { opacity: 1; transform: none; pointer-events: auto; }
 
 .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; gap: 8px; color: var(--hint); background: var(--sec); z-index: 60; }
 .center h2 { color: var(--text); margin: 0; font-size: 20px; }
 .hidden { display: none !important; }
+
+@media (max-height: 700px) {
+  .ph { max-height: 24vh; max-height: 24dvh; }
+  .info { padding: 10px 14px 8px; gap: 6px; }
+  .price b { font-size: 23px; }
+  .disc.big { font-size: 32px; }
+  .stack { padding-top: 8px; }
+  .actions { padding: 6px 0 8px; gap: 22px; }
+  .round { width: 56px; height: 56px; }
+  .open-link { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
     <h1>Торги</h1>
+    <span id="saving">Сохраняю…</span>
     <button id="refresh" aria-label="Обновить">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
     </button>
@@ -165,6 +221,7 @@ textarea:focus { border-color: var(--btn); }
     <button data-tab="crm">Отобранные <span class="cnt" id="cntCrm">0</span></button>
   </nav>
 
+  <div class="snack" id="snack"><span id="snackT"></span><button id="snackU">Отменить</button></div>
   <div class="backdrop" id="backdrop"></div>
   <div class="sheet" id="sheet"></div>
   <div class="match" id="match"></div>
@@ -178,17 +235,33 @@ textarea:focus { border-color: var(--btn); }
 const API_URL = 'https://script.google.com/macros/s/AKfycbw1tHwcBJJIhPlcYCRlferalX3VTzkZaoFJTDqf-CiqnV0U_IR8qjR1jbJ6-DTZLHJA/exec';
 
 const tg = window.Telegram && Telegram.WebApp;
-const MOCK = new URLSearchParams(location.search).get('mock') === '1';
+const QS = new URLSearchParams(location.search);
+const MOCK = QS.get('mock') === '1';
+const SLOW = MOCK && QS.get('slow') === '1';
 const $ = (s, r = document) => r.querySelector(s);
+
+/* ---------- Тема (в mock: ?theme=dark подставляет тёмные --tg-theme-*) ---------- */
+if (MOCK && QS.get('theme') === 'dark') {
+  const t = { bg: '#17212b', text: '#f5f5f5', hint: '#708499', link: '#6ab3f3', button: '#5288c1', 'button-text': '#ffffff', 'secondary-bg': '#0e1621', 'section-bg': '#1e2c3a' };
+  for (const k in t) document.documentElement.style.setProperty('--tg-theme-' + k + '-color', t[k]);
+  document.documentElement.style.colorScheme = 'dark';
+}
+function applyTgTheme() {
+  if (!tg || !tg.initData) return;
+  try { tg.setHeaderColor('bg_color'); tg.setBackgroundColor('secondary_bg_color'); } catch (e) {}
+}
 
 /* ---------- Форматирование ---------- */
 const nf = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
-const NB = ' ';
+const NB = ' ';
 const money = v => v == null ? '—' : nf.format(Math.round(v)) + NB + '₽';
 const pct = v => v == null ? '—' : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(1).replace('.', ',') + NB + '%';
-const daysTxt = d => d == null ? '—' : d <= 0 ? 'сегодня' : d + NB + 'дн.';
+const plural = (n, f) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? f[2] : b > 1 && b < 5 ? f[1] : b === 1 ? f[0] : f[2]; };
+const daysTxt = d => d == null ? '—' : d <= 0 ? 'сегодня' : d + NB + plural(d, ['день', 'дня', 'дней']);
+const discCls = d => d == null ? 'd1' : d <= -50 ? 'd3' : d <= -30 ? 'd2' : 'd1';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const byDiff = (a, b) => (a.diff ?? Infinity) - (b.diff ?? Infinity);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- Telegram ---------- */
 const haptic = {
@@ -273,8 +346,13 @@ const mockDb = (() => {
 
 const STATUSES = ['Не смотрели', 'Разобрать детальнее', 'Запросили детали', 'Можно брать', 'Отправили заявку', 'Не подходит'];
 
+let mockVotes = 0;
 async function mockApi(action, p = {}) {
   await new Promise(r => setTimeout(r, 220));
+  if (SLOW && action === 'vote') { // ?mock=1&slow=1: vote отвечает 1,5 с, каждый третий — busy
+    await new Promise(r => setTimeout(r, 1500));
+    if (++mockVotes % 3 === 0) throw new Error('busy');
+  }
   if (mockDb.forbid) throw new Error('forbidden'); // для проверки: mockDb.forbid = true
   const { lots, votes, crm } = mockDb;
   const lot = id => lots.find(l => l.id === id);
@@ -319,7 +397,7 @@ async function mockApi(action, p = {}) {
 /* ---------- Состояние ---------- */
 const S = {
   me: null, partner: { name: 'Партнёр' }, statuses: STATUSES, feed: [], crm: [],
-  tab: 'feed', filter: 'all', history: [], pinned: null, mode: 'new', seen: new Set(), dead: false, busy: false, pending: 0, loadSeq: 0, loaded: false
+  tab: 'feed', filter: 'all', history: [], pinned: null, mode: 'new', seen: new Set(), dead: false, busy: false, loadSeq: 0, loaded: false, total: 0
 };
 const findLot = id => S.feed.find(l => l.id === id);
 // Очередь: неразобранные; в режиме «пропущенные» — после них ещё skip-лоты, не просмотренные в этом проходе
@@ -349,34 +427,76 @@ function watchPhoto(img, drop, cb) {
   img.addEventListener('error', bad, { once: true });
   if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) bad();
 }
-const photoHTML = l => hasPhoto(l) ? `<div class="ph"><img src="${esc(l.photo)}" alt="" draggable="false"></div>` : '';
+const photoHTML = (l, extra = '') => hasPhoto(l) ? `<div class="ph"><img src="${esc(l.photo)}" alt="" draggable="false">${extra}</div>` : '';
 
-/* ---------- Тост ---------- */
-let toastTimer;
+/* ---------- Тост и снекбар ---------- */
+let toastTimer, snackTimer;
 function toast(msg) {
   if (!$('#gate').classList.contains('hidden')) return; // поверх экрана-заглушки тост не нужен
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2800);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3500);
+}
+function showSnack(text) {
+  $('#snackT').textContent = text; $('#snack').classList.add('on');
+  clearTimeout(snackTimer); snackTimer = setTimeout(hideSnack, 4000);
+}
+function hideSnack() { clearTimeout(snackTimer); $('#snack').classList.remove('on'); }
+$('#snackU').onclick = () => { hideSnack(); undo(); };
+
+/* ---------- Очередь голосов ---------- */
+// Голоса уходят строго по одному; при сетевой ошибке или busy — до 3 повторов (1, 2, 4 с).
+const VQ = { jobs: [], done: [], running: false, counter: 0 };
+const NO_RETRY = new Set(['forbidden', 'bad_value', 'lot_not_found']);
+const RETRY_MS = [1000, 2000, 4000];
+const errText = e => e.message === 'busy' ? 'сервер занят' : e.message;
+function savingUi() { $('#saving').classList.toggle('on', VQ.jobs.length > 0); }
+function enqueueVote(job) { VQ.jobs.push(job); savingUi(); pump(); }
+async function sendRetry(j) {
+  for (let i = 0; ; i++) {
+    try { return await api('vote', { lotId: j.id, value: j.value || 'none' }); }
+    catch (e) { if (NO_RETRY.has(e.message) || i >= RETRY_MS.length) throw e; await sleep(RETRY_MS[i]); }
+  }
+}
+async function pump() {
+  if (VQ.running) return;
+  VQ.running = true;
+  while (VQ.jobs.length) {
+    const j = VQ.jobs[0]; let r, err = null;
+    try { r = await sendRetry(j); } catch (e) { err = e; }
+    VQ.jobs.shift();
+    if (!err) { VQ.done.push({ id: j.id, value: j.value, t: ++VQ.counter }); if (VQ.done.length > 200) VQ.done.shift(); }
+    try { err ? j.fail(err) : j.ok(r); } catch (e) { console.error(e); }
+    savingUi();
+  }
+  VQ.running = false; savingUi();
+}
+// Локальные голоса, которые сервер мог ещё не учесть: отправленные после mark и неотправленные
+function overlay(mark) {
+  const m = new Map();
+  VQ.done.forEach(d => { if (d.t > mark) m.set(d.id, d.value); });
+  VQ.jobs.forEach(j => m.set(j.id, j.value));
+  return m;
 }
 
 /* ---------- Загрузка ---------- */
 async function load(silent) {
   if (S.dead) return;
-  const seq = ++S.loadSeq;
+  const seq = ++S.loadSeq, mark = VQ.counter;
   if (!silent) { $('#refresh').classList.add('spin'); }
   try {
     const d = await api('init');
     if (seq !== S.loadSeq) return;
+    overlay(mark).forEach((v, id) => { const l = d.feed.find(x => x.id === id); if (l) l.myVote = v === 'none' ? '' : v; });
     S.me = d.me; S.partner = d.partner; S.statuses = d.statuses || STATUSES;
-    S.feed = d.feed; S.crm = d.crm; S.loaded = true;
+    S.feed = d.feed; S.crm = d.crm; S.loaded = true; S.total = 0;
     S.history = S.history.filter(h => findLot(h.id));
     if (S.pinned && !findLot(S.pinned)) S.pinned = null;
-    renderAll();
+    if (S.busy) renderCrm(); else renderAll(); // во время анимации карточки её перерисует commitVote
     if (sheetId && !S.crm.find(c => c.id === sheetId)) closeSheet();
   } catch (e) {
     if (e.message === 'forbidden') return; // экран уже показан в api()
     if (!S.loaded) showError(e.message);
-    else if (!silent) toast('Не удалось обновить: ' + e.message);
+    else if (!silent) toast('Не удалось обновить: ' + errText(e));
   } finally {
     if (seq === S.loadSeq) $('#refresh').classList.remove('spin');
   }
@@ -397,27 +517,37 @@ function renderAll() {
 }
 
 function cardHTML(l, kind) {
-  const tags = [];
+  const tags = [], dc = discCls(l.diff), ph = hasPhoto(l);
   if (l.partnerVote === 'like') tags.push(`<span class="tag partner">${esc(S.partner.name)} ♥</span>`);
   if (l.myVote === 'skip') tags.push('<span class="tag">пропускали</span>');
-  return `<div class="card ${kind}" data-id="${esc(l.id)}">
-    ${photoHTML(l)}<div class="tint like"></div><div class="tint skip"></div>
-    <div class="stamp like">В ИЗБРАННОЕ</div><div class="stamp skip">ПРОПУСК</div>
-    <div class="badges"><span class="disc">${pct(l.diff)}</span>${tags.join('')}</div>
-    <div class="namebox"><div class="name">${esc(l.name)}</div><div class="more">Показать полностью</div></div>
-    <div class="facts">
-      <div class="fact"><small>Текущая цена</small><b>${money(l.price)}</b></div>
-      <div class="fact"><small>Медиана</small><b>${money(l.median)}</b></div>
-      <div class="fact"><small>До окончания</small><b>${daysTxt(l.days)}</b></div>
-      <div class="fact"><small>Регион</small><b>${esc(l.region || '—')}</b></div>
+  return `<div class="card ${kind}${ph ? ' hasph' : ''}" data-id="${esc(l.id)}">
+    <div class="tint like"></div><div class="tint skip"></div>
+    <div class="stamp like">В избранное</div><div class="stamp skip">Пропустить</div>
+    <div class="scroll">
+      ${photoHTML(l, `<span class="disc ${dc}">${pct(l.diff)}</span>`)}
+      <div class="info">
+        <div><span class="disc big ${dc}">${pct(l.diff)}</span></div>
+        <div class="price"><small>Текущая цена</small><b>${money(l.price)}</b></div>
+        <div class="tags">${tags.join('')}</div>
+        <div class="namebox"><div class="name">${esc(l.name)}</div><div class="more">ещё</div></div>
+        <div class="sec"><span>Медиана ${money(l.median)}</span><span>${daysTxt(l.days)} · ${esc(l.region || '—')}</span></div>
+      </div>
     </div>
     <button class="open-link" data-link="${esc(l.url)}">Открыть объявление</button>
   </div>`;
 }
 
+function skeletonFeed() {
+  return `<div class="prog"><div class="sk" style="width:90px;height:12px"></div></div>
+    <div class="stack"><div class="deck"><div class="card sk-card"><div class="ph sk"></div><div class="info">
+      <div class="sk" style="width:110px;height:30px"></div><div class="sk" style="width:150px;height:26px"></div>
+      <div><div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div></div></div></div></div></div>
+    <div class="actions"><div class="sk" style="width:44px;height:44px;border-radius:50%"></div><div class="sk" style="width:60px;height:60px;border-radius:50%"></div><div class="sk" style="width:60px;height:60px;border-radius:50%"></div></div>`;
+}
+
 function renderFeed(q = queue()) {
   const v = $('#feed');
-  if (!S.loaded) { v.innerHTML = '<div class="empty"><p>Загрузка…</p></div>'; return; }
+  if (!S.loaded) { v.innerHTML = skeletonFeed(); return; }
   if (!q.length) {
     S.mode = 'new'; // проход по пропущенным закончен
     const skipped = S.feed.filter(l => l.myVote === 'skip').length;
@@ -426,12 +556,14 @@ function renderFeed(q = queue()) {
       ${skipped ? '<button class="btn" id="review">Пройтись по пропущенным</button>' : ''}
       <button class="btn ghost" id="again">Обновить</button>
       ${S.history.length ? '<button class="btn ghost" id="undoEmpty">Отменить последнее</button>' : ''}</div>`;
-    const rv = $('#review'); if (rv) rv.onclick = () => { S.mode = 'review'; S.seen = new Set(); renderFeed.enter = true; renderAll(); };
+    const rv = $('#review'); if (rv) rv.onclick = () => { S.mode = 'review'; S.seen = new Set(); S.total = 0; renderFeed.enter = true; renderAll(); };
     $('#again').onclick = () => load();
     const u = $('#undoEmpty'); if (u) u.onclick = undo;
     return;
   }
-  v.innerHTML = `<div class="stack">${q[1] ? cardHTML(q[1], 'back') : ''}${cardHTML(q[0], 'top' + (renderFeed.enter ? ' enter' : ''))}</div>
+  S.total = Math.max(S.total, q.length);
+  v.innerHTML = `<div class="prog"><span>Осталось <b>${q.length}</b></span><div class="bar"><i style="width:${Math.round((S.total - q.length) / S.total * 100)}%"></i></div></div>
+    <div class="stack"><div class="deck">${q[1] ? '<div class="peek"></div>' : ''}${cardHTML(q[0], 'top' + (renderFeed.enter ? ' enter' : ''))}</div></div>
     <div class="actions">
       <button class="round undo" id="bUndo" aria-label="Отменить" ${S.history.length ? '' : 'disabled'}>↶</button>
       <button class="round skip" id="bSkip" aria-label="Пропустить">✕</button>
@@ -441,11 +573,16 @@ function renderFeed(q = queue()) {
   $('#bSkip').onclick = () => swipeProgrammatic('skip');
   $('#bLike').onclick = () => swipeProgrammatic('like');
   $('#bUndo').onclick = undo;
-  const card = $('.card.top', v) || $('.card:last-child', v);
+  const card = $('.card.top', v);
   const name = $('.name', card);
-  const clamp = () => card.classList.toggle('clamped', name.scrollHeight > name.clientHeight + 1);
+  const sc = $('.scroll', card);
+  const fade = () => card.classList.toggle('fade', sc.scrollTop + sc.clientHeight < sc.scrollHeight - 4);
+  sc.addEventListener('scroll', fade, { passive: true });
+  const clamp = () => { fade(); if (!card.classList.contains('open')) card.classList.toggle('clamped', name.scrollHeight > name.clientHeight + 1); };
   clamp();
-  v.querySelectorAll('.card .ph img').forEach(im => watchPhoto(im, i => i.parentNode, clamp));
+  const relayout = () => { if (!$('.ph', card)) card.classList.remove('hasph'); clamp(); };
+  card.querySelectorAll('.ph img').forEach(im => im.addEventListener('load', fade));
+  card.querySelectorAll('.ph img').forEach(im => watchPhoto(im, i => i.parentNode, relayout));
   preload(q[1]); preload(q[2]);
   bindCard(card);
 }
@@ -486,7 +623,7 @@ function bindCard(card) {
       card.style.transition = '';
       if (far) return; // сдвиг без свайпа — не тап
       if (e.type === 'pointerup' && e.target.closest('.ph')) { const l = findLot(card.dataset.id); if (l) openLink(origPhoto(l.photo)); return; }
-      if (e.type === 'pointerup' && e.target.closest('.namebox')) card.classList.toggle('open');
+      if (e.type === 'pointerup' && e.target.closest('.namebox')) { card.classList.toggle('open'); if (!card.classList.contains('open')) { card.classList.add('clamped'); $('.scroll', card).scrollTop = 0; } $('.scroll', card).dispatchEvent(new Event('scroll')); }
       return;
     }
     const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
@@ -518,48 +655,49 @@ function flyOut(card, value) {
 }
 
 /* ---------- Голосование ---------- */
-async function commitVote(value) {
+function commitVote(value) {
   const l = queue()[0]; if (!l) return;
   const prev = l.myVote;
   S.history.push({ id: l.id, prev });
   l.myVote = value; S.seen.add(l.id); S.pinned = null; haptic.impact();
   renderFeed.enter = true; renderAll();
-  await sendVote(l, value, prev, true);
-}
-async function sendVote(l, value, prev, pushed) {
-  S.pending++;
-  try {
-    const r = await api('vote', { lotId: l.id, value: value || 'none' });
-    if (r.match === true && r.crmItem) { // только match:true — совпадение; crmItem без него просто текущая строка CRM
-      haptic.success();
-      if (!S.crm.find(c => c.id === r.crmItem.id)) S.crm.push(r.crmItem);
-      S.crm.sort(byDiff); renderAll(); showMatch(r.crmItem);
-    } else if (r.crmRemoved) dropCrm(l.id);
-  } catch (e) { // откат
-    l.myVote = prev; S.seen.delete(l.id);
-    if (pushed) S.history = S.history.filter(h => h.id !== l.id);
-    S.pinned = l.id; renderAll(); toast('Не удалось сохранить: ' + e.message);
-  } finally { S.pending--; }
+  showSnack(value === 'like' ? 'В избранном' : 'Пропущено');
+  enqueueVote({
+    id: l.id, value,
+    ok: r => {
+      if (r.match === true && r.crmItem) { // только match:true — совпадение; crmItem без него просто текущая строка CRM
+        haptic.success();
+        if (!S.crm.find(c => c.id === r.crmItem.id)) S.crm.push(r.crmItem);
+        S.crm.sort(byDiff); renderAll(); showMatch(r.crmItem);
+      } else if (r.crmRemoved) dropCrm(l.id);
+    },
+    fail: e => { // откат — только после последней неудачи
+      if (!VQ.jobs.some(j => j.id === l.id)) l.myVote = prev;
+      S.seen.delete(l.id); S.history = S.history.filter(h => h.id !== l.id);
+      S.pinned = l.id; renderAll(); toast('Не сохранён лот ' + l.id + ': ' + errText(e));
+    }
+  });
 }
 function dropCrm(id) { // сервер удалил строку совпадения
   S.crm = S.crm.filter(c => c.id !== id);
   if (sheetId === id) closeSheet();
   renderAll();
 }
-async function undo() {
+function undo() {
   if (S.busy || !S.history.length) return;
   const h = S.history.pop(), l = findLot(h.id);
   if (!l) return renderAll();
   const cur = l.myVote;
   l.myVote = h.prev; S.seen.delete(l.id); S.pinned = l.id; haptic.impact();
-  renderFeed.enter = true; renderAll();
-  S.pending++;
-  try {
-    const r = await api('vote', { lotId: l.id, value: h.prev || 'none' });
-    if (r.crmRemoved) dropCrm(l.id);
-  } catch (e) {
-    l.myVote = cur; S.seen.add(l.id); S.history.push(h); S.pinned = null; renderAll(); toast('Не удалось отменить: ' + e.message);
-  } finally { S.pending--; }
+  hideSnack(); renderFeed.enter = true; renderAll();
+  enqueueVote({
+    id: l.id, value: h.prev,
+    ok: r => { if (r.crmRemoved) dropCrm(l.id); },
+    fail: e => {
+      if (!VQ.jobs.some(j => j.id === l.id)) l.myVote = cur;
+      S.seen.add(l.id); S.history.push(h); S.pinned = null; renderAll(); toast('Не отменён лот ' + l.id + ': ' + errText(e));
+    }
+  });
 }
 
 /* ---------- Оверлей совпадения ---------- */
@@ -575,47 +713,84 @@ function showMatch(item) {
 
 /* ---------- Отобранные ---------- */
 const stIdx = s => Math.max(0, S.statuses.indexOf(s));
+function chipFade(wrap) {
+  const c = $('.chips', wrap);
+  wrap.classList.toggle('fl', c.scrollLeft > 4);
+  wrap.classList.toggle('fr', c.scrollLeft + c.clientWidth < c.scrollWidth - 4);
+}
 function renderCrm() {
   const v = $('#crm');
+  if (!S.loaded) {
+    v.innerHTML = `<div class="chipwrap"><div class="chips">${[60, 90, 120, 100].map(w => `<div class="sk" style="flex:none;width:${w}px;height:40px;border-radius:20px"></div>`).join('')}</div></div>
+      <div class="list">${[1, 2, 3, 4].map(() => `<div class="item"><div class="sk th"></div><div class="col"><div class="sk sk-line"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-line" style="width:40%"></div></div></div>`).join('')}</div>`;
+    return;
+  }
+  const prevLeft = $('.chips', v) ? $('.chips', v).scrollLeft : 0;
   const counts = {}; S.crm.forEach(c => counts[c.status] = (counts[c.status] || 0) + 1);
-  const chip = (key, label, n) => `<button class="chip ${S.filter === key ? 'on' : ''}" data-f="${esc(key)}">${esc(label)}<i>${n}</i></button>`;
+  const chip = (key, label, n) => `<button class="chip ${S.filter === key ? 'on' : ''} ${n ? '' : 'zero'}" data-f="${esc(key)}">${esc(label)}<i>${n}</i></button>`;
   const items = S.crm.filter(c => S.filter === 'all' || c.status === S.filter).sort(byDiff);
-  v.innerHTML = `<div class="chips">${chip('all', 'Все', S.crm.length)}${S.statuses.map(s => chip(s, s, counts[s] || 0)).join('')}</div>
+  v.innerHTML = `<div class="chipwrap"><div class="chips">${chip('all', 'Все', S.crm.length)}${S.statuses.map(s => chip(s, s, counts[s] || 0)).join('')}</div></div>
     <div class="list">${items.length ? items.map(c => `<button class="item" data-id="${esc(c.id)}">
-      <div class="hd">${hasPhoto(c) ? `<img class="th" src="${esc(c.photo)}" alt="">` : ''}<div class="t">${esc(c.name)}</div></div>
-      <div class="nums"><span class="d">${pct(c.diff)}</span><span>${money(c.price)}</span><span class="m">медиана ${money(c.median)}</span></div>
+      ${hasPhoto(c) ? `<img class="th" src="${esc(c.photo)}" alt="">` : ''}
+      <div class="col"><div class="t">${esc(c.name)}</div>
+      <div class="nums"><span class="d ${discCls(c.diff)}">${pct(c.diff)}</span> · ${money(c.price)}</div>
       ${c.comment ? `<div class="cm">${esc(c.comment)}</div>` : ''}
-      <div class="meta"><span class="r">${daysTxt(c.days)} · ${esc(c.region || '—')}</span><span class="pill s${stIdx(c.status)}">${esc(c.status)}</span></div>
+      <div class="meta"><span class="r">${daysTxt(c.days)} · ${esc(c.region || '—')}</span><span class="pill s${stIdx(c.status)}">${esc(c.status)}</span></div></div>
     </button>`).join('') : `<div class="empty"><h2>${S.crm.length ? 'Здесь пусто' : 'Пока нет совпадений'}</h2><p>${S.crm.length ? 'Нет лотов с этим статусом.' : 'Лоты, которые лайкнете вы оба, появятся здесь.'}</p></div>`}</div>`;
   v.querySelectorAll('.item .th').forEach(im => watchPhoto(im, i => i));
   v.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderCrm(); });
   v.querySelectorAll('.item').forEach(b => b.onclick = () => openSheet(b.dataset.id));
+  const wrap = $('.chipwrap', v), chips = $('.chips', v);
+  chips.scrollLeft = prevLeft;
+  chips.addEventListener('scroll', () => chipFade(wrap), { passive: true });
+  const on = $('.chip.on', chips);
+  if (on && chips.clientWidth) { // активный чипс — в видимую зону
+    const left = Math.max(0, on.offsetLeft - (chips.clientWidth - on.offsetWidth) / 2);
+    if (Math.abs(left - chips.scrollLeft) > 1 && (on.offsetLeft < chips.scrollLeft + 24 || on.offsetLeft + on.offsetWidth > chips.scrollLeft + chips.clientWidth - 24))
+      chips.scrollTo({ left, behavior: 'smooth' });
+  }
+  chipFade(wrap);
 }
 
 /* ---------- Шторка лота ---------- */
-let sheetId = null, cmTimer = null, cmDirty = false;
+let sheetId = null, cmTimer = null, cmDirty = false, cmHide = null;
 function openSheet(id) {
   const c = S.crm.find(x => x.id === id); if (!c) return;
   sheetId = id; cmDirty = false;
-  $('#sheet').innerHTML = `<div class="grab"></div><div class="body">
+  $('#sheet').innerHTML = `<div class="grabzone"><div class="grab"></div></div><div class="body">
     ${photoHTML(c)}<div class="full">${esc(c.name)}</div>
     <div class="facts">
       <div class="fact"><small>Цена</small><b>${money(c.price)}</b></div>
       <div class="fact"><small>Медиана</small><b>${money(c.median)}</b></div>
-      <div class="fact"><small>К медиане</small><b style="color:var(--good)">${pct(c.diff)}</b></div>
+      <div class="fact"><small>К медиане</small><b class="disc ${discCls(c.diff)}" style="color:var(--c)">${pct(c.diff)}</b></div>
     </div>
-    <div class="sub">${daysTxt(c.days)} до окончания · ${esc(c.region || '—')}</div>
+    <div class="sub">${c.days != null && c.days <= 0 ? 'Заканчивается сегодня' : daysTxt(c.days) + ' до окончания'} · ${esc(c.region || '—')}</div>
     <div><h3>Статус</h3><div class="stbtns" id="stBtns"></div></div>
     <div><h3>Комментарий <span id="cmState"></span></h3><textarea id="cm" maxlength="2000" placeholder="Заметки по лоту"></textarea></div>
-    <button class="btn" id="shLink" style="margin:0">Открыть объявление</button>
-    <button class="btn ghost" id="shClose" style="margin:0">Закрыть</button></div>`;
+    <button class="linkbtn" id="shLink">Открыть объявление</button></div>`;
   $('#cm').value = c.comment || '';
   $('#sheet').querySelectorAll('.ph img').forEach(im => watchPhoto(im, i => i.parentNode));
   paintStatuses(c);
-  $('#cm').oninput = () => { cmDirty = true; $('#cmState').textContent = ''; clearTimeout(cmTimer); cmTimer = setTimeout(flushComment, 800); };
+  $('#cm').oninput = () => { cmDirty = true; $('#cmState').classList.remove('on'); clearTimeout(cmTimer); cmTimer = setTimeout(flushComment, 800); };
   $('#shLink').onclick = () => openLink(c.url);
-  $('#shClose').onclick = closeSheet;
+  bindSheetDrag();
   $('#backdrop').classList.add('on'); $('#sheet').classList.add('on');
+}
+function bindSheetDrag() { // закрытие свайпом вниз за ручку
+  const gz = $('.grabzone'), sh = $('#sheet'), bd = $('#backdrop');
+  let y0 = null, dy = 0, t0 = 0;
+  gz.onpointerdown = e => { y0 = e.clientY; dy = 0; t0 = performance.now(); try { gz.setPointerCapture(e.pointerId); } catch (_) {} sh.style.transition = 'none'; };
+  gz.onpointermove = e => {
+    if (y0 == null) return;
+    dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`;
+    bd.style.opacity = Math.max(0, 1 - dy / sh.offsetHeight);
+  };
+  gz.onpointerup = gz.onpointercancel = () => {
+    if (y0 == null) return;
+    const fast = dy / Math.max(1, performance.now() - t0) > 0.5; y0 = null;
+    sh.style.transition = ''; sh.style.transform = ''; bd.style.opacity = '';
+    if (dy > 90 || (dy > 30 && fast)) closeSheet();
+  };
 }
 function paintStatuses(c) {
   const box = $('#stBtns'); if (!box) return;
@@ -626,15 +801,19 @@ async function changeStatus(c, s) {
   if (c.status === s) return;
   const prev = c.status; c.status = s; haptic.impact(); paintStatuses(c); renderCrm();
   try { await api('setStatus', { lotId: c.id, status: s }); }
-  catch (e) { c.status = prev; paintStatuses(c); renderCrm(); toast('Не удалось сменить статус: ' + e.message); }
+  catch (e) { c.status = prev; paintStatuses(c); renderCrm(); toast('Не удалось сменить статус: ' + errText(e)); }
+}
+function cmShow(text) {
+  const st = $('#cmState'); if (!st) return; st.textContent = text; st.classList.add('on');
+  clearTimeout(cmHide); if (text === 'Сохранено') cmHide = setTimeout(() => { const s = $('#cmState'); if (s) s.classList.remove('on'); }, 1600);
 }
 async function flushComment() {
   clearTimeout(cmTimer);
   const ta = $('#cm'), c = S.crm.find(x => x.id === sheetId);
   if (!cmDirty || !ta || !c) return;
-  cmDirty = false; const text = ta.value, st = $('#cmState'); c.comment = text; st.textContent = 'Сохранение…';
-  try { await api('setComment', { lotId: c.id, comment: text }); if ($('#cmState') === st) st.textContent = 'Сохранено'; }
-  catch (e) { if ($('#cmState') === st) st.textContent = 'Не сохранено'; toast('Не удалось сохранить комментарий'); }
+  cmDirty = false; const text = ta.value, st = $('#cmState'); c.comment = text; cmShow('Сохранение…');
+  try { await api('setComment', { lotId: c.id, comment: text }); if ($('#cmState') === st) cmShow('Сохранено'); }
+  catch (e) { if ($('#cmState') === st) cmShow('Не сохранено'); toast('Не удалось сохранить комментарий'); }
 }
 function closeSheet() {
   flushComment(); sheetId = null;
@@ -648,21 +827,29 @@ function setTab(t) {
   S.tab = t;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#feed').classList.toggle('on', t === 'feed'); $('#crm').classList.toggle('on', t === 'crm');
+  if (t !== 'feed') hideSnack();
+  if (t === 'crm') renderCrm();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (sheetId) closeSheet(); setTab(b.dataset.tab); });
 $('#refresh').onclick = () => load();
+// автообновление — только если апка была скрыта дольше 60 с и очередь голосов пуста
+let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.loaded && !S.pending && !S.busy && !sheetId) load(true);
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt > 60000 && S.loaded && !VQ.jobs.length && !S.busy && !sheetId) load(true);
+  hiddenAt = 0;
 });
 
 (function start() {
   if (tg) {
     try { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
+    applyTgTheme();
+    try { tg.onEvent('themeChanged', applyTgTheme); } catch (e) {}
   }
   if (!MOCK && !(tg && tg.initData)) {
     return showGate('Откройте апку через бота в Telegram', 'Страница работает только внутри Telegram Mini App.');
   }
-  renderFeed(); load();
+  renderFeed(); renderCrm(); load();
 })();
 </script>
 </body>
