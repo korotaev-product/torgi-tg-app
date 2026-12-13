@@ -328,7 +328,7 @@ const mockDb = (() => {
     ['7316037', 'Легковой автомобиль LADA VESTA GFL110, 2019 г.в., VIN XTAGFL110K0123456, цвет белый, пробег 92 000 км, ключи 2 шт., СТС имеется', 'Воронежская область', 1000000, -22.0, 10],
     ['7316145', 'Транспортное средство Opel Astra, 2010 г.в., VIN W0LPD6EL3A1234567, цвет серый, хэтчбек, имеются следы коррозии, место нахождения: г. Санкт-Петербург', 'Санкт-Петербург', 360000, -44.3, 12],
     ['7316250', 'Автомобиль Hyundai Creta, 2018 г.в., VIN Z94G2811LJR123456, цвет оранжевый, пробег 61 000 км', 'Московская область', 1200000, -8.5, 6],
-    ['7316361', 'Транспортное средство BMW 520i, 2011 г.в., VIN WBAFR11080DD12345, цвет чёрный, седан', 'Тюменская область', 900000, -50.0, 40]
+    ['7316361', 'Транспортное средство BMW 520i, 2011 г.в., VIN WBAFR11080DD12345, цвет чёрный, седан', 'Тюменская область', 900000, -50.0, 14]
   ];
   const thumbs = [
     'https://xn----etbpba5admdlad.xn--p1ai/pictures/thumbs/$2y$12$zI49wdsKVOs6hfMN6P8vK.Y0Xsmh1nQpg33IkwcpCuniCHmVwiO..jpg',
@@ -345,7 +345,8 @@ const mockDb = (() => {
   const set = (id, me, partner) => votes[id] = { me, partner };
   lots.forEach(l => set(l.id, '', ''));
   // Денис уже лайкнул несколько лотов — можно получить совпадение
-  ['7314940', '7315401', '7315566', '7315822'].forEach(id => votes[id].partner = 'like');
+  // в feed по diff лоты Дениса не первые: 7315401 (−71,3) и 7316361 (−50,0) стоят выше/между них — сортировка «сначала лайки партнёра» видна
+  ['7314940', '7315566', '7315822'].forEach(id => votes[id].partner = 'like');
   votes['7315118'].partner = 'skip';
   // Денис отклонил: этих лотов в ленте нет
   ['7315377', '7315703'].forEach(id => votes[id].partner = 'reject');
@@ -426,9 +427,11 @@ const S = {
 };
 const findLot = id => S.feed.find(l => l.id === id);
 // Очередь: неразобранные; в режиме «отложенные» — после них ещё skip-лоты; like и reject в очередь не попадают, не просмотренные в этом проходе
+// порядок: сначала лоты, которые лайкнул партнёр, затем остальные; внутри групп — по diff
+const byPartner = (a, b) => (b.partnerVote === 'like') - (a.partnerVote === 'like') || byDiff(a, b);
 const queue = () => {
-  const q = S.feed.filter(l => l.myVote === '').sort(byDiff);
-  if (S.mode === 'review') q.push(...S.feed.filter(l => l.myVote === 'skip' && !S.seen.has(l.id)).sort(byDiff));
+  const q = S.feed.filter(l => l.myVote === '').sort(byPartner);
+  if (S.mode === 'review') q.push(...S.feed.filter(l => l.myVote === 'skip' && !S.seen.has(l.id)).sort(byPartner));
   if (S.pinned) { // лот после отката/отмены показываем первым
     const p = findLot(S.pinned);
     if (p) { const i = q.indexOf(p); if (i !== 0) { if (i > 0) q.splice(i, 1); q.unshift(p); } }
@@ -516,6 +519,7 @@ async function load(silent) {
   try {
     const d = await api('init');
     if (seq !== S.loadSeq) return;
+    const shown = S.loaded && !S.view && !S.pinned ? queue()[0] : null; // показанную карточку при пересчёте порядка не подменяем
     overlay(mark).forEach((v, id) => { const l = d.feed.find(x => x.id === id); if (l) l.myVote = v === 'none' ? '' : v; });
     S.me = d.me; S.partner = d.partner; S.statuses = d.statuses || STATUSES;
     S.feed = d.feed; S.crm = d.crm; S.loaded = true; S.total = 0;
@@ -523,6 +527,7 @@ async function load(silent) {
     if (S.view && !findLot(S.view)) { S.view = null; S.backN = 0; }
     if (S.last && !findLot(S.last.id)) S.last = null;
     if (S.pinned && !findLot(S.pinned)) S.pinned = null;
+    if (shown && !S.pinned) { const q2 = queue(); if (q2[0] && q2[0].id !== shown.id && q2.some(l => l.id === shown.id)) S.pinned = shown.id; }
     if (S.busy) renderCrm(); else renderAll(); // во время анимации карточки её перерисует commitVote
     if (sheetId && !S.crm.find(c => c.id === sheetId)) closeSheet();
   } catch (e) {
