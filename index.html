@@ -154,7 +154,6 @@ nav button.on .cnt { background: var(--btn); color: var(--btn-text); }
 .item .meta { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; color: var(--hint); font-size: 13px; }
 .item .meta .r { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill { flex: none; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
-.s0 { --c: #7d8590; } .s1 { --c: #c28a12; } .s2 { --c: #2a7fd0; } .s3 { --c: #2f9e5e; } .s4 { --c: #1f9a9a; } .s5 { --c: #d4504a; }
 .item .cm { font-size: 13px; color: var(--hint); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Шторка */
@@ -174,23 +173,32 @@ nav button.on .cnt { background: var(--btn); color: var(--btn-text); }
 .stbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stbtn { min-height: 48px; padding: 8px; border-radius: 12px; border: 1.5px solid var(--line); font-size: 14px; font-weight: 500; color: var(--text); transition: background .15s, border-color .15s; }
 .stbtn.on { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); font-weight: 600; }
-.sheet h3 { margin: 0 0 6px; font-size: 13px; color: var(--hint); font-weight: 500; display: flex; justify-content: space-between; }
-#cmState { opacity: 0; transition: opacity .3s; }
-#cmState.on { opacity: 1; }
-textarea { width: 100%; min-height: 84px; resize: vertical; border: 1.5px solid var(--line); border-radius: 12px; background: var(--sec); color: var(--text); padding: 10px 12px; font: inherit; outline: none; }
-textarea:focus { border-color: var(--btn); }
+.sheet h3 { margin: 0 0 6px; font-size: 13px; color: var(--hint); font-weight: 500; }
+.cmlist { display: flex; flex-direction: column; gap: 12px; max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; margin-bottom: 10px; }
+.cmlist:empty { display: none; }
+.cmi { padding-left: 10px; border-left: 3px solid transparent; }
+.cmi.ai { border-left-color: var(--hint); }
+.cmh { font-size: 12.5px; color: var(--hint); }
+.cmh b { color: var(--text); font-weight: 600; }
+.cmt { font-size: 15px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; margin-top: 2px; }
+.cmhint { color: var(--hint); font-size: 14px; margin-bottom: 10px; }
+.cmform { display: flex; gap: 8px; align-items: flex-end; }
+.cmform textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 118px; resize: none; border: 1.5px solid var(--line); border-radius: 12px; background: var(--sec); color: var(--text); padding: 10px 12px; font: inherit; line-height: 1.35; outline: none; display: block; }
+.cmform textarea:focus { border-color: var(--btn); }
+.cmadd { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-weight: 600; }
+.cmadd:disabled { opacity: .4; cursor: default; }
 .sheet .linkbtn { min-height: 46px; color: var(--link); font-weight: 500; text-align: center; }
 
-/* Совпадение */
-.match { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; padding: 24px; }
-.match.on { display: flex; }
-.match .box { background: var(--bg); border-radius: 22px; padding: 26px 22px 20px; width: 100%; text-align: center; animation: pop .28s cubic-bezier(.2,1.2,.4,1); }
-@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
-.match h2 { margin: 0 0 10px; font-size: 24px; }
-.match p { margin: 0 0 6px; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.match .sub { color: var(--hint); font-size: 14px; }
-.match .row { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
-.match .btn { margin: 0; }
+/* Совпадение: шторка-уведомление сверху */
+.notice { position: absolute; top: 55px; left: 16px; right: 16px; z-index: 52; background: var(--snack-bg); border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.08);
+  display: flex; align-items: center; padding-left: 14px; min-height: 56px; max-height: 76px; opacity: 0; transform: translateY(-16px); pointer-events: none; touch-action: none; transition: opacity .2s, transform .2s; }
+.notice.on { opacity: 1; transform: none; pointer-events: auto; }
+.notice .nbody { flex: 1; min-width: 0; padding: 8px 0; text-align: left; display: flex; flex-direction: column; gap: 1px; }
+.notice .nh { font-weight: 600; font-size: 14px; }
+.notice .nt { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice .ns { font-size: 13px; color: var(--hint); }
+.notice .nopen { flex: none; min-height: 44px; padding: 0 10px; color: var(--link); font-weight: 600; }
+.notice .nx { flex: none; width: 44px; height: 44px; color: var(--hint); font-size: 16px; }
 
 .toast, .snack { position: absolute; left: 16px; right: 16px; background: #2b2b2e; color: var(--text); border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.08); font-size: 14px; z-index: 50; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
 .toast { background: #2b2b2e; color: #fff; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); padding: 11px 14px; text-align: center; }
@@ -240,7 +248,7 @@ textarea:focus { border-color: var(--btn); }
   <div class="snack" id="snack"><span id="snackT"></span><button id="snackU">Отменить</button></div>
   <div class="backdrop" id="backdrop"></div>
   <div class="sheet" id="sheet"></div>
-  <div class="match" id="match"></div>
+  <div class="notice" id="notice"></div>
   <div class="toast" id="toast"></div>
   <div class="center hidden" id="gate"></div>
 </div>
@@ -356,14 +364,21 @@ const mockDb = (() => {
   ['7314951', '7315689', '7316037'].forEach(id => { votes[id].me = 'like'; votes[id].partner = 'like'; });
   const iso = d => new Date(Date.now() - d * 86400000).toISOString();
   const crm = [
-    { lotId: '7314951', status: 'Можно брать', comment: '', matchedAt: iso(3) },
-    { lotId: '7315689', status: 'Запросили детали', comment: 'Звонил продавцу, ждём фото салона и сканы ПТС.', matchedAt: iso(2) },
-    { lotId: '7316037', status: 'Не смотрели', comment: '', matchedAt: iso(0.2) }
+    { lotId: '7314951', status: 'Можно брать', matchedAt: iso(3), comments: [
+      { author: 'Максим', text: 'Хороший вариант, торги через 3 дня.', at: iso(1) }] },
+    { lotId: '7315689', status: 'Запросили детали', matchedAt: iso(2), comments: [
+      { author: '', text: 'Звонил продавцу, ждём фото салона и сканы ПТС.', at: iso(2) },
+      { author: 'Денис', text: 'Скинули фото салона, сиденья протёрты.\nПТС пока не прислали.', at: iso(1) },
+      { author: 'AI-агент', text: 'Медиана по региону 700 000 ₽, цена ниже на 36,5 %. Обременение: залог в пользу банка, нужно уточнить снятие.', at: iso(0.5) }] },
+    { lotId: '7316037', status: 'Не смотрели', matchedAt: iso(0.2), comments: [] }
   ];
   return { lots, votes, crm };
 })();
 
-const STATUSES = ['Не смотрели', 'Разобрать детальнее', 'Запросили детали', 'Можно брать', 'Отправили заявку', 'Не подходит'];
+const STATUSES = ['Не смотрели', 'Разобрать детальнее', 'Запросили детали', 'Нужно позвонить', 'Нужно съездить', 'Можно брать', 'Отправили заявку', 'Не подходит'];
+// цвет статуса — по названию
+const STATUS_COLORS = { 'Не смотрели': '#7d8590', 'Разобрать детальнее': '#c28a12', 'Запросили детали': '#2a7fd0', 'Нужно позвонить': '#e0752b', 'Нужно съездить': '#8e6bbf', 'Можно брать': '#2f9e5e', 'Отправили заявку': '#1f9a9a', 'Не подходит': '#d4504a' };
+const stColor = s => STATUS_COLORS[s] || '#7d8590';
 
 let mockVotes = 0;
 async function mockApi(action, p = {}) {
@@ -377,7 +392,7 @@ async function mockApi(action, p = {}) {
   const lot = id => lots.find(l => l.id === id);
   const norm = v => v === '—' || v === '✕' ? 'reject' : v === '⏱' ? 'skip' : v;
   const view = l => ({ ...l, myVote: norm(votes[l.id].me), partnerVote: norm(votes[l.id].partner) });
-  const crmView = row => ({ ...view(lot(row.lotId)), status: row.status, comment: row.comment, matchedAt: row.matchedAt });
+  const crmView = row => ({ ...view(lot(row.lotId)), status: row.status, comments: row.comments.map(c => ({ ...c })), matchedAt: row.matchedAt });
   if (action === 'init') {
     return {
       ok: true, me: { id: '360129729', name: 'Максим' }, partner: { id: '294427892', name: 'Денис' }, statuses: STATUSES,
@@ -397,9 +412,9 @@ async function mockApi(action, p = {}) {
     v.me = p.value === 'none' ? '' : p.value;
     let row = crm.find(r => r.lotId === p.lotId), match = false, removed = false;
     if (p.value === 'like' && v.partner === 'like' && !row) {
-      row = { lotId: p.lotId, status: STATUSES[0], comment: '', matchedAt: new Date().toISOString() };
+      row = { lotId: p.lotId, status: STATUSES[0], matchedAt: new Date().toISOString(), comments: [] };
       crm.push(row); match = true;
-    } else if (p.value !== 'like' && row && row.status === STATUSES[0] && !row.comment) {
+    } else if (p.value !== 'like' && row && row.status === STATUSES[0] && !row.comments.length) {
       crm.splice(crm.indexOf(row), 1); row = null; removed = true;
     }
     const out = { ok: true, match };
@@ -413,9 +428,12 @@ async function mockApi(action, p = {}) {
     if (!row) throw new Error('not_in_crm');
     row.status = p.status; return { ok: true };
   }
-  if (action === 'setComment') {
+  if (action === 'addComment') {
+    const text = String(p.text == null ? '' : p.text).trim().slice(0, 2000);
+    if (!text) throw new Error('empty_comment');
     const row = crm.find(r => r.lotId === p.lotId); if (!row) throw new Error('not_in_crm');
-    row.comment = String(p.comment || '').slice(0, 2000); return { ok: true };
+    const comment = { author: 'Максим', text, at: new Date().toISOString() };
+    row.comments.push(comment); return { ok: true, comment: { ...comment } };
   }
   throw new Error('unknown_action');
 }
@@ -470,7 +488,7 @@ function showSnack(text) {
   const sn = $('#snack'), ac = $('#feed .actions'), app = $('#app');
   if (S.tab === 'feed' && ac && ac.offsetParent) { sn.style.top = 'auto'; sn.style.bottom = Math.round(app.getBoundingClientRect().bottom - ac.getBoundingClientRect().top + 6) + 'px'; }
   else { sn.style.bottom = 'auto'; sn.style.top = '49px'; }
-  sn.classList.add('on');
+  layoutSnack(); sn.classList.add('on');
   clearTimeout(snackTimer); snackTimer = setTimeout(hideSnack, 4000);
 }
 function hideSnack() { clearTimeout(snackTimer); $('#snack').classList.remove('on'); S.last = null; }
@@ -715,7 +733,7 @@ function commitVote(value) {
       if (r.match === true && r.crmItem) { // только match:true — совпадение; crmItem без него просто текущая строка CRM
         haptic.success();
         if (!S.crm.find(c => c.id === r.crmItem.id)) S.crm.push(r.crmItem);
-        S.crm.sort(byDiff); renderAll(); showMatch(r.crmItem);
+        S.crm.sort(byDiff); renderAll(); showNotice(r.crmItem);
       } else if (r.crmRemoved) dropCrm(l.id);
     },
     fail: e => { // откат — только после последней неудачи
@@ -761,19 +779,54 @@ function undo() {
   });
 }
 
-/* ---------- Оверлей совпадения ---------- */
-function showMatch(item) {
-  const m = $('#match');
-  m.innerHTML = `<div class="box"><h2>🎯 Совпадение!</h2>
-    <p>${esc(item.name)}</p><div class="sub">${pct(item.diff)} · ${money(item.price)}</div>
-    <div class="row"><button class="btn" id="mGo">В отобранные</button><button class="btn ghost" id="mClose">Продолжить разбор</button></div></div>`;
-  m.classList.add('on');
-  $('#mClose').onclick = () => m.classList.remove('on');
-  $('#mGo').onclick = () => { m.classList.remove('on'); setTab('crm'); };
+/* ---------- Уведомление о совпадении ---------- */
+let noticeId = null, noticeTimer;
+function layoutSnack() { // снекбар в верхней позиции — сразу под уведомлением, зазор 8 px
+  const sn = $('#snack'), nt = $('#notice');
+  if (sn.style.top === 'auto') return;
+  sn.style.top = nt.classList.contains('on') ? (55 + nt.offsetHeight + 8) + 'px' : '49px';
 }
+function hideNotice() {
+  clearTimeout(noticeTimer); noticeId = null;
+  $('#notice').classList.remove('on'); layoutSnack();
+}
+function openNotice() {
+  const id = noticeId; hideNotice();
+  if (!id || !S.crm.find(c => c.id === id)) return;
+  if (sheetId) closeSheet();
+  setTab('crm'); openSheet(id);
+}
+function showNotice(item) {
+  const nt = $('#notice'); noticeId = item.id;
+  nt.innerHTML = `<button class="nbody" id="nGo"><span class="nh">🎯 Совпадение</span><span class="nt">${esc(item.name)}</span><span class="ns">${pct(item.diff)} · ${money(item.price)}</span></button>
+    <button class="nopen" id="nOpen">Открыть</button><button class="nx" id="nX" aria-label="Закрыть">✕</button>`;
+  $('#nGo').onclick = $('#nOpen').onclick = openNotice;
+  $('#nX').onclick = hideNotice;
+  nt.classList.add('on'); layoutSnack();
+  clearTimeout(noticeTimer); noticeTimer = setTimeout(hideNotice, 3000);
+}
+(function bindNotice() { // свайп вверх (> 30 px) — скрыть; после свайпа клик не срабатывает
+  const nt = $('#notice'); let y0 = null, swiped = false;
+  nt.addEventListener('pointerdown', e => { y0 = e.clientY; swiped = false; });
+  nt.addEventListener('pointermove', e => { if (y0 != null && y0 - e.clientY > 30) { y0 = null; swiped = true; hideNotice(); } });
+  nt.addEventListener('pointerup', () => { y0 = null; });
+  nt.addEventListener('pointercancel', () => { y0 = null; });
+  nt.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+})();
 
 /* ---------- Отобранные ---------- */
-const stIdx = s => Math.max(0, S.statuses.indexOf(s));
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+function fmtDate(iso) {
+  const d = iso ? new Date(iso) : null; if (!d || isNaN(d)) return '';
+  const y = d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '';
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + y + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function lastCm(c) {
+  const m = c.comments && c.comments[c.comments.length - 1]; if (!m) return '';
+  return `<div class="cm">${m.author ? esc(m.author) + ': ' : ''}${esc(m.text)}</div>`;
+}
+const cmItemHTML = m => { const dt = fmtDate(m.at);
+  return `<div class="cmi${m.author === 'AI-агент' ? ' ai' : ''}"><div class="cmh"><b>${esc(m.author || 'Ранее')}</b>${dt ? ' · ' + esc(dt) : ''}</div><div class="cmt">${esc(m.text)}</div></div>`; };
 function chipFade(wrap) {
   const c = $('.chips', wrap);
   wrap.classList.toggle('fl', c.scrollLeft > 4);
@@ -795,8 +848,8 @@ function renderCrm() {
       ${hasPhoto(c) ? `<img class="th" src="${esc(c.photo)}" alt="">` : ''}
       <div class="col"><div class="t">${esc(c.name)}</div>
       <div class="nums"><span class="d ${discCls(c.diff)}">${pct(c.diff)}</span> · ${money(c.price)}</div>
-      ${c.comment ? `<div class="cm">${esc(c.comment)}</div>` : ''}
-      <div class="meta"><span class="r">${daysTxt(c.days)} · ${esc(c.region || '—')}</span><span class="pill s${stIdx(c.status)}">${esc(c.status)}</span></div></div>
+      ${lastCm(c)}
+      <div class="meta"><span class="r">${daysTxt(c.days)} · ${esc(c.region || '—')}</span><span class="pill" style="--c:${stColor(c.status)}">${esc(c.status)}</span></div></div>
     </button>`).join('') : `<div class="empty"><h2>${S.crm.length ? 'Здесь пусто' : 'Пока нет совпадений'}</h2><p>${S.crm.length ? 'Нет лотов с этим статусом.' : 'Лоты, которые лайкнете вы оба, появятся здесь.'}</p></div>`}</div>`;
   v.querySelectorAll('.item .th').forEach(im => watchPhoto(im, i => i));
   v.querySelectorAll('.chip').forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderCrm(); });
@@ -814,10 +867,11 @@ function renderCrm() {
 }
 
 /* ---------- Шторка лота ---------- */
-let sheetId = null, cmTimer = null, cmDirty = false, cmHide = null;
+let sheetId = null;
+const drafts = new Map(); // несохранённые тексты комментариев по lotId (только в памяти)
 function openSheet(id) {
   const c = S.crm.find(x => x.id === id); if (!c) return;
-  sheetId = id; cmDirty = false;
+  sheetId = id;
   $('#sheet').innerHTML = `<div class="grabzone"><div class="grab"></div></div><div class="body">
     ${photoHTML(c)}<div class="full">${esc(c.name)}</div>
     <div class="facts">
@@ -827,12 +881,16 @@ function openSheet(id) {
     </div>
     <div class="sub">${c.days != null && c.days <= 0 ? 'Заканчивается сегодня' : daysTxt(c.days) + ' до окончания'} · ${esc(c.region || '—')}</div>
     <div><h3>Статус</h3><div class="stbtns" id="stBtns"></div></div>
-    <div><h3>Комментарий <span id="cmState"></span></h3><textarea id="cm" maxlength="2000" placeholder="Заметки по лоту"></textarea></div>
+    <div><h3>Комментарии<span id="cmCnt"></span></h3><div class="cmlist" id="cmList"></div><div class="cmhint" id="cmHint">Пока нет комментариев</div>
+      <div class="cmform"><textarea id="cm" rows="1" maxlength="2000" placeholder="Написать комментарий"></textarea><button class="cmadd" id="cmAdd" disabled>Добавить</button></div></div>
     <button class="linkbtn" id="shLink">Открыть объявление</button></div>`;
-  $('#cm').value = c.comment || '';
+  paintComments(c);
+  const ta = $('#cm'); ta.value = drafts.get(id) || ''; cmFit();
   $('#sheet').querySelectorAll('.ph img').forEach(im => watchPhoto(im, i => i.parentNode));
   paintStatuses(c);
-  $('#cm').oninput = () => { cmDirty = true; $('#cmState').classList.remove('on'); clearTimeout(cmTimer); cmTimer = setTimeout(flushComment, 800); };
+  ta.oninput = () => { if (ta.value) drafts.set(id, ta.value); else drafts.delete(id); cmFit(); };
+  ta.onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendComment(); } };
+  $('#cmAdd').onclick = sendComment;
   $('#shLink').onclick = () => openLink(c.url);
   bindSheetDrag();
   $('#backdrop').classList.add('on'); $('#sheet').classList.add('on');
@@ -855,7 +913,7 @@ function bindSheetDrag() { // закрытие свайпом вниз за ру
 }
 function paintStatuses(c) {
   const box = $('#stBtns'); if (!box) return;
-  box.innerHTML = S.statuses.map((s, i) => `<button class="stbtn s${i} ${c.status === s ? 'on' : ''}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  box.innerHTML = S.statuses.map(s => `<button class="stbtn ${c.status === s ? 'on' : ''}" style="--c:${stColor(s)}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
   box.querySelectorAll('.stbtn').forEach(b => b.onclick = () => changeStatus(c, b.dataset.s));
 }
 async function changeStatus(c, s) {
@@ -864,20 +922,42 @@ async function changeStatus(c, s) {
   try { await api('setStatus', { lotId: c.id, status: s }); }
   catch (e) { c.status = prev; paintStatuses(c); renderCrm(); toast('Не удалось сменить статус: ' + errText(e)); }
 }
-function cmShow(text) {
-  const st = $('#cmState'); if (!st) return; st.textContent = text; st.classList.add('on');
-  clearTimeout(cmHide); if (text === 'Сохранено') cmHide = setTimeout(() => { const s = $('#cmState'); if (s) s.classList.remove('on'); }, 1600);
+function paintComments(c) {
+  const list = $('#cmList'); if (!list) return;
+  const cm = c.comments || [];
+  list.innerHTML = cm.map(cmItemHTML).join('');
+  $('#cmCnt').textContent = cm.length ? ' · ' + cm.length : '';
+  $('#cmHint').classList.toggle('hidden', cm.length > 0);
 }
-async function flushComment() {
-  clearTimeout(cmTimer);
-  const ta = $('#cm'), c = S.crm.find(x => x.id === sheetId);
-  if (!cmDirty || !ta || !c) return;
-  cmDirty = false; const text = ta.value, st = $('#cmState'); c.comment = text; cmShow('Сохранение…');
-  try { await api('setComment', { lotId: c.id, comment: text }); if ($('#cmState') === st) cmShow('Сохранено'); }
-  catch (e) { if ($('#cmState') === st) cmShow('Не сохранено'); toast('Не удалось сохранить комментарий'); }
+function cmFit() { // авто-высота 1–5 строк, кнопка активна при непустом тексте
+  const ta = $('#cm'); if (!ta) return;
+  ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 118) + 'px';
+  $('#cmAdd').disabled = !ta.value.trim() || ta.disabled;
+}
+let cmSending = false;
+async function sendComment() {
+  const id = sheetId, c = S.crm.find(x => x.id === id), ta = $('#cm'), btn = $('#cmAdd');
+  if (cmSending || !c || !ta) return;
+  const text = ta.value.trim(); if (!text) return;
+  cmSending = true; ta.disabled = true; btn.disabled = true; btn.textContent = '…';
+  try {
+    const r = await api('addComment', { lotId: id, text });
+    (c.comments = c.comments || []).push(r.comment);
+    if (ta.value.trim() === text) drafts.delete(id);
+    haptic.impact();
+    if (sheetId === id && $('#cm') === ta) {
+      ta.value = drafts.get(id) || ''; paintComments(c);
+      const list = $('#cmList'); list.scrollTop = list.scrollHeight;
+    }
+    renderCrm();
+  } catch (e) { toast('Не удалось добавить комментарий'); }
+  finally {
+    cmSending = false;
+    if ($('#cm') === ta) { ta.disabled = false; btn.textContent = 'Добавить'; cmFit(); }
+  }
 }
 function closeSheet() {
-  flushComment(); sheetId = null;
+  sheetId = null;
   $('#backdrop').classList.remove('on'); $('#sheet').classList.remove('on');
   renderCrm();
 }
