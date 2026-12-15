@@ -98,7 +98,10 @@ nav button.on .cnt { background: var(--btn); color: var(--btn-text); }
 .card.clamped .more { display: block; }
 .card.open .more { display: none; }
 .sec { color: var(--hint); font-size: 14px; display: flex; flex-direction: column; gap: 1px; }
-.open-link { flex: none; width: 100%; min-height: 46px; border-top: 1px solid var(--line); color: var(--link); font-weight: 500; text-align: center; }
+.foot { flex: none; display: flex; border-top: 1px solid var(--line); }
+.open-link { flex: 1; min-width: 0; min-height: 46px; color: var(--link); font-weight: 500; text-align: center; }
+.share-ic { flex: none; width: 48px; min-height: 46px; display: grid; place-items: center; color: var(--link); border-left: 1px solid var(--line); }
+.share-ic svg { width: 22px; height: 22px; }
 
 .actions { --rs: 60px; flex: none; display: flex; justify-content: center; align-items: flex-start; gap: 4px; padding: 6px 4px 8px; }
 .act { width: 82px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
@@ -188,6 +191,10 @@ nav button.on .cnt { background: var(--btn); color: var(--btn-text); }
 .cmadd { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--btn); color: var(--btn-text); font-weight: 600; }
 .cmadd:disabled { opacity: .4; cursor: default; }
 .sheet .linkbtn { min-height: 46px; color: var(--link); font-weight: 500; text-align: center; }
+.sheet .btnrow { display: flex; gap: 8px; }
+.sheet .btnrow > button { flex: 1; min-width: 0; min-height: 46px; border-radius: 12px; font-weight: 500; text-align: center; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.sheet .btnrow .shbtn { background: color-mix(in srgb, var(--btn) 14%, transparent); color: var(--btn); }
+.sheet .btnrow .shbtn svg { width: 18px; height: 18px; }
 
 /* Совпадение: шторка-уведомление сверху */
 .notice { position: absolute; top: 55px; left: 16px; right: 16px; z-index: 52; background: var(--snack-bg); border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.08);
@@ -220,7 +227,7 @@ nav button.on .cnt { background: var(--btn); color: var(--btn-text); }
   .actions { --rs: 56px; padding: 4px 4px 6px; }
   .round.skip, .round.reject { width: 52px; height: 52px; }
   .round.like { width: 56px; height: 56px; }
-  .open-link { min-height: 44px; }
+  .open-link, .share-ic { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -295,6 +302,24 @@ const haptic = {
 function openLink(url) {
   if (!url) return;
   if (tg && tg.openLink && tg.initData) tg.openLink(url); else window.open(url, '_blank', 'noopener');
+}
+
+/* ---------- Ссылка на лот (deep link) ---------- */
+const LOT_ID_RE = /^[A-Za-z0-9_-]{1,500}$/;
+let deepLotId = (() => { // start_param «lot_<id>» (t.me/bot?startapp=) или ?lot=<id> (кнопка web_app из уведомления)
+  const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+  const id = sp && sp.startsWith('lot_') ? sp.slice(4) : QS.get('lot');
+  return id && LOT_ID_RE.test(id) ? id : null;
+})();
+const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const canShare = l => !!(S.appLink && LOT_ID_RE.test(l.id));
+function shareLot(l) {
+  const link = S.appLink + '?startapp=lot_' + l.id;
+  const name = l.name.length > 100 ? l.name.slice(0, 99) + '…' : l.name;
+  const text = name + '\n' + pct(l.diff) + ' · ' + money(l.price);
+  if (tg && tg.openTelegramLink && tg.initData) tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text));
+  else if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Ссылка скопирована'), () => toast('Не удалось скопировать ссылку'));
+  else toast('Не удалось скопировать ссылку');
 }
 
 /* ---------- API ---------- */
@@ -395,8 +420,8 @@ async function mockApi(action, p = {}) {
   const crmView = row => ({ ...view(lot(row.lotId)), status: row.status, comments: row.comments.map(c => ({ ...c })), matchedAt: row.matchedAt });
   if (action === 'init') {
     return {
-      ok: true, me: { id: '360129729', name: 'Максим' }, partner: { id: '294427892', name: 'Денис' }, statuses: STATUSES,
-      feed: lots.filter(l => l.diff <= -20 && l.days != null && l.days <= 15).sort(byDiff).map(view).filter(l => l.partnerVote !== 'reject'),
+      ok: true, appLink: 'https://t.me/torgi_test_bot', me: { id: '360129729', name: 'Максим' }, partner: { id: '294427892', name: 'Денис' }, statuses: STATUSES,
+      feed: lots.filter(l => l.diff <= -20 && l.days != null && l.days <= 30).sort(byDiff).map(view).filter(l => l.partnerVote !== 'reject'),
       crm: crm.map(crmView).sort(byDiff)
     };
   }
@@ -440,7 +465,7 @@ async function mockApi(action, p = {}) {
 
 /* ---------- Состояние ---------- */
 const S = {
-  me: null, partner: { name: 'Партнёр' }, statuses: STATUSES, feed: [], crm: [],
+  me: null, appLink: '', partner: { name: 'Партнёр' }, statuses: STATUSES, feed: [], crm: [],
   tab: 'feed', filter: 'all', trail: [], view: null, backN: 0, last: null, pinned: null, mode: 'new', seen: new Set(), dead: false, busy: false, loadSeq: 0, loaded: false, total: 0
 };
 const findLot = id => S.feed.find(l => l.id === id);
@@ -539,7 +564,7 @@ async function load(silent) {
     if (seq !== S.loadSeq) return;
     const shown = S.loaded && !S.view && !S.pinned ? queue()[0] : null; // показанную карточку при пересчёте порядка не подменяем
     overlay(mark).forEach((v, id) => { const l = d.feed.find(x => x.id === id); if (l) l.myVote = v === 'none' ? '' : v; });
-    S.me = d.me; S.partner = d.partner; S.statuses = d.statuses || STATUSES;
+    S.me = d.me; S.appLink = typeof d.appLink === 'string' ? d.appLink.replace(/\/+$/, '') : ''; S.partner = d.partner; S.statuses = d.statuses || STATUSES;
     S.feed = d.feed; S.crm = d.crm; S.loaded = true; S.total = 0;
     S.trail = S.trail.filter(id => findLot(id));
     if (S.view && !findLot(S.view)) { S.view = null; S.backN = 0; }
@@ -547,6 +572,7 @@ async function load(silent) {
     if (S.pinned && !findLot(S.pinned)) S.pinned = null;
     if (shown && !S.pinned) { const q2 = queue(); if (q2[0] && q2[0].id !== shown.id && q2.some(l => l.id === shown.id)) S.pinned = shown.id; }
     if (S.busy) renderCrm(); else renderAll(); // во время анимации карточки её перерисует commitVote
+    if (deepLotId) { const id = deepLotId; deepLotId = null; goDeepLot(id); }
     if (sheetId && !S.crm.find(c => c.id === sheetId)) closeSheet();
   } catch (e) {
     if (e.message === 'forbidden') return; // экран уже показан в api()
@@ -555,6 +581,12 @@ async function load(silent) {
   } finally {
     if (seq === S.loadSeq) $('#refresh').classList.remove('spin');
   }
+}
+// переход по ссылке на лот: Отобранные → шторка; иначе лента → карточка первой; иначе тост
+function goDeepLot(id) {
+  if (S.crm.some(c => c.id === id)) { setTab('crm'); openSheet(id); }
+  else if (findLot(id)) { setTab('feed'); S.pinned = id; S.view = null; S.backN = 0; renderAll(); }
+  else toast('Лот не найден: он закрыт или не проходит фильтры');
 }
 function showGate(title, text, retry) {
   const g = $('#gate'); g.classList.remove('hidden');
@@ -591,7 +623,7 @@ function cardHTML(l, kind) {
         <div class="sec"><span>Медиана ${money(l.median)}</span><span>${daysTxt(l.days)} · ${esc(l.region || '—')}</span></div>
       </div>
     </div>
-    <button class="open-link" data-link="${esc(l.url)}">Открыть объявление</button>
+    <div class="foot"><button class="open-link" data-link="${esc(l.url)}">Открыть объявление</button>${canShare(l) ? `<button class="share-ic" aria-label="Поделиться">${SHARE_SVG}</button>` : ''}</div>
   </div>`;
 }
 
@@ -657,6 +689,11 @@ function bindCard(card) {
   const link = $('.open-link', card);
   link.addEventListener('pointerdown', e => e.stopPropagation());
   link.addEventListener('click', e => { e.stopPropagation(); openLink(link.dataset.link); });
+  const sh = $('.share-ic', card);
+  if (sh) { // как open-link: не запускает свайп/голос/фото
+    sh.addEventListener('pointerdown', e => e.stopPropagation());
+    sh.addEventListener('click', e => { e.stopPropagation(); const l = findLot(card.dataset.id); if (l) shareLot(l); });
+  }
 
   function paint(x, y) {
     const k = Math.min(1, Math.abs(x) / (W() * 0.3));
@@ -883,7 +920,7 @@ function openSheet(id) {
     <div><h3>Статус</h3><div class="stbtns" id="stBtns"></div></div>
     <div><h3>Комментарии<span id="cmCnt"></span></h3><div class="cmlist" id="cmList"></div><div class="cmhint" id="cmHint">Пока нет комментариев</div>
       <div class="cmform"><textarea id="cm" rows="1" maxlength="2000" placeholder="Написать комментарий"></textarea><button class="cmadd" id="cmAdd" disabled>Добавить</button></div></div>
-    <button class="linkbtn" id="shLink">Открыть объявление</button></div>`;
+    <div class="btnrow"><button class="linkbtn" id="shLink">Открыть объявление</button>${canShare(c) ? `<button class="shbtn" id="shShare">${SHARE_SVG}Поделиться</button>` : ''}</div></div>`;
   paintComments(c);
   const ta = $('#cm'); ta.value = drafts.get(id) || ''; cmFit();
   $('#sheet').querySelectorAll('.ph img').forEach(im => watchPhoto(im, i => i.parentNode));
@@ -892,6 +929,7 @@ function openSheet(id) {
   ta.onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendComment(); } };
   $('#cmAdd').onclick = sendComment;
   $('#shLink').onclick = () => openLink(c.url);
+  const shs = $('#shShare'); if (shs) shs.onclick = () => shareLot(c);
   bindSheetDrag();
   $('#backdrop').classList.add('on'); $('#sheet').classList.add('on');
 }
